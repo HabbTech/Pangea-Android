@@ -1659,6 +1659,7 @@
     <string name="pangea_pair_looking">Looking for radios…</string>
     <string name="pangea_pair_no_radio">I don't have my radio yet</string>
     <string name="pangea_pair_radio">Pair a Radio</string>
+    <string name="pangea_pair_search_again">Search Again</string>
     <string name="pangea_pair_title">Pair Your Radio</string>
     <string name="pangea_pair_try_again">Tap your radio below to try again.</string>
     <string name="pangea_paste">Paste</string>

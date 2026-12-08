@@ -791,6 +791,110 @@ class ScannerViewModelTest {
         assertEquals(true, viewModel.isNetworkScanning.value)
     }
 
+    // ── Pangea's Pair Your Radio lists Bluetooth and network radios on one page, so it searches both at once ──
+
+    @Test
+    fun `startPairingScan runs Bluetooth and network discovery together`() = runTest {
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        assertEquals(true, viewModel.isBleScanning.value)
+        assertEquals(true, viewModel.isNetworkScanning.value)
+    }
+
+    /**
+     * The fault this replaced: the page called `startBleScan()` and then `startNetworkScan()`, the second cancelled the
+     * first, and a radio advertising over Bluetooth never reached the list. Asserting on the flags alone would not
+     * catch a scan that is flagged as running but no longer collected, so this follows a device through to the list.
+     */
+    @Test
+    fun `startPairingScan lists a Bluetooth radio and a network radio side by side`() = runTest {
+        val radio = FakeBleDevice(address = "01:02:03:04:05:06", name = "Pangea_1a2b", rssi = -50)
+        val scanFlow = MutableStateFlow<BleDevice?>(null)
+        every { bleScanner.scan(any(), any()) } returns scanFlow.filterNotNull()
+        resolvedServicesFlow.value =
+            listOf(DiscoveredService(name = "NSD Device", hostAddress = "192.168.1.50", port = 4403))
+
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        viewModel.bleDevicesForUi.test {
+            assertEquals(emptyList(), awaitItem())
+            scanFlow.value = radio
+            assertEquals(listOf(radio.address), awaitItem().map { (it as DeviceListEntry.Ble).address })
+            cancelAndIgnoreRemainingEvents()
+        }
+        viewModel.discoveredTcpDevicesForUi.test {
+            // The flow's own starting value may arrive first; the search was already running when this subscribed.
+            var found = awaitItem()
+            if (found.isEmpty()) found = awaitItem()
+            assertEquals(listOf("t192.168.1.50"), found.map { it.fullAddress })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * Pins the sequence the page used to run, so the reason for [ScannerViewModel.startPairingScan] stays on record.
+     */
+    @Test
+    fun `startBleScan followed by startNetworkScan leaves Bluetooth off`() = runTest {
+        viewModel.startBleScan()
+        viewModel.startNetworkScan()
+
+        assertEquals(false, viewModel.isBleScanning.value)
+        assertEquals(true, viewModel.isNetworkScanning.value)
+    }
+
+    @Test
+    fun `startPairingScan without Bluetooth stops a running Bluetooth scan and still searches the network`() = runTest {
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        viewModel.startPairingScan(bluetooth = false, network = true)
+
+        assertEquals(false, viewModel.isBleScanning.value)
+        assertEquals(true, viewModel.isNetworkScanning.value)
+    }
+
+    @Test
+    fun `startPairingScan without the network stops network discovery and keeps Bluetooth`() = runTest {
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        viewModel.startPairingScan(bluetooth = true, network = false)
+
+        assertEquals(true, viewModel.isBleScanning.value)
+        assertEquals(false, viewModel.isNetworkScanning.value)
+    }
+
+    /** Android refuses an app that starts scans too often, so a repeat call must not restart one that is running. */
+    @Test
+    fun `startPairingScan does not restart a Bluetooth scan that is already running`() = runTest {
+        viewModel.startPairingScan(bluetooth = true, network = false)
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        verify(mode = VerifyMode.exactly(1)) { bleScanner.scan(any(), any()) }
+    }
+
+    @Test
+    fun `stopPairingScan stops both searches`() = runTest {
+        viewModel.startPairingScan(bluetooth = true, network = true)
+
+        viewModel.stopPairingScan()
+
+        assertEquals(false, viewModel.isBleScanning.value)
+        assertEquals(false, viewModel.isNetworkScanning.value)
+    }
+
+    @Test
+    fun `startPairingScan never scans Bluetooth on hardware without it`() {
+        val noBluetooth = harness.buildBase(bluetoothSupported = false)
+        try {
+            noBluetooth.startPairingScan(bluetooth = true, network = true)
+
+            assertEquals(false, noBluetooth.isBleScanning.value)
+            assertEquals(true, noBluetooth.isNetworkScanning.value)
+        } finally {
+            harness.clearViewModel(noBluetooth)
+        }
+    }
+
     @Test
     fun `selecting BLE stops active network scan`() = runTest {
         viewModel.startNetworkScan()

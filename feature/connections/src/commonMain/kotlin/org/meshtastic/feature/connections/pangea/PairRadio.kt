@@ -30,10 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -43,7 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -52,8 +54,19 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.pangea.RadioAutoConfig
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.ble_scan_needs_location_services
 import org.meshtastic.core.resources.bluetooth
+import org.meshtastic.core.resources.bluetooth_disabled
+import org.meshtastic.core.resources.bluetooth_permission_blocked_rationale
+import org.meshtastic.core.resources.bluetooth_permission_blocked_rationale_pre31
+import org.meshtastic.core.resources.bluetooth_permission_rationale
+import org.meshtastic.core.resources.bluetooth_permission_rationale_pre31
+import org.meshtastic.core.resources.bonding_failed_permissions
+import org.meshtastic.core.resources.close
 import org.meshtastic.core.resources.network
+import org.meshtastic.core.resources.open_bluetooth_settings
+import org.meshtastic.core.resources.open_location_settings
+import org.meshtastic.core.resources.open_settings
 import org.meshtastic.core.resources.pangea_pair_code_hint
 import org.meshtastic.core.resources.pangea_pair_connecting
 import org.meshtastic.core.resources.pangea_pair_desc
@@ -61,14 +74,28 @@ import org.meshtastic.core.resources.pangea_pair_failed
 import org.meshtastic.core.resources.pangea_pair_failed_body
 import org.meshtastic.core.resources.pangea_pair_first_time
 import org.meshtastic.core.resources.pangea_pair_looking
+import org.meshtastic.core.resources.pangea_pair_search_again
 import org.meshtastic.core.resources.pangea_pair_title
 import org.meshtastic.core.resources.pangea_pair_try_again
 import org.meshtastic.core.resources.pangea_radio
 import org.meshtastic.core.resources.usb
+import org.meshtastic.core.ui.component.PermissionRecoveryCard
+import org.meshtastic.core.ui.component.RecoveryCard
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosActivityIndicator
+import org.meshtastic.core.ui.ios.IosButton
+import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.util.PermissionStatus
+import org.meshtastic.core.ui.util.PermissionUiState
+import org.meshtastic.core.ui.util.bleScanRequiresLocationServices
+import org.meshtastic.core.ui.util.isBluetoothDisabled
+import org.meshtastic.core.ui.util.isGpsDisabled
+import org.meshtastic.core.ui.util.rememberBluetoothPermissionState
+import org.meshtastic.core.ui.util.rememberLocalNetworkPermissionState
+import org.meshtastic.core.ui.util.rememberOpenBluetoothSettings
+import org.meshtastic.core.ui.util.rememberOpenLocationSettings
 import org.meshtastic.core.ui.viewmodel.ConnectionsViewModel
 import org.meshtastic.feature.connections.ScannerViewModel
 import org.meshtastic.feature.connections.model.DeviceListEntry
@@ -97,6 +124,20 @@ fun PairRadioContent(
     val usbDevices by scanModel.usbDevicesForUi.collectAsStateWithLifecycle()
     // Demo Mode, last: only offered in debug builds or with hidden features unlocked, as on the Connect screen.
     val demoDevices by scanModel.virtualDevicesForUi.collectAsStateWithLifecycle()
+    val isBleScanning by scanModel.isBleScanning.collectAsStateWithLifecycle()
+    val isNetworkScanning by scanModel.isNetworkScanning.collectAsStateWithLifecycle()
+    val blePermissionRefusal by scanModel.blePermissionRefusal.collectAsStateWithLifecycle()
+    // What stands between this page and a Bluetooth search. Setup asks for the permission a page earlier but moves on
+    // whatever the answer, and this page also opens from Settings, so none of it can be taken as given.
+    val bluetoothPermission = rememberBluetoothPermissionState()
+    val localNetworkPermission = rememberLocalNetworkPermissionState()
+    val blocker =
+        pairBluetoothBlocker(
+            bluetoothSupported = scanModel.bluetoothSupported,
+            permissionGranted = bluetoothPermission.isGranted,
+            bluetoothOff = isBluetoothDisabled(),
+            locationServicesOff = bleScanRequiresLocationServices && isGpsDisabled(),
+        )
     var selected by remember { mutableStateOf<DeviceListEntry?>(null) }
     var failed by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
@@ -115,14 +156,30 @@ fun PairRadioContent(
             finish()
         }
     }
-    DisposableEffect(Unit) {
-        scanModel.startBleScan()
-        scanModel.startNetworkScan()
-        onDispose {
-            scanModel.stopBleScan()
-            scanModel.stopNetworkScan()
+    // Look for radios while the page is on screen and nothing is connecting: not in the background, where a Bluetooth
+    // scan only drains the battery, and not during a connection, which a scan competes with for the phone's radio.
+    // Keyed on what can block a search, so granting the permission or switching Bluetooth on starts one without a tap.
+    // The network is searched only where the app may: Android 17 asks first, and without the grant the system puts up
+    // its own device picker. Calling startBleScan() then startNetworkScan() here, as this page first did, searched the
+    // network only: each of those stops the other.
+    val searching = selected == null && !finished
+    LifecycleStartEffect(searching, blocker, localNetworkPermission.isGranted) {
+        if (searching) {
+            scanModel.startPairingScan(bluetooth = blocker == null, network = localNetworkPermission.isGranted)
         }
+        onStopOrDispose { scanModel.stopPairingScan() }
     }
+    val scanning = isBleScanning || isNetworkScanning
+    // Off for a moment, not merely between a stop and the start that follows it (the first frame, a grant landing).
+    val searchStopped by
+        produceState(initialValue = false, scanning) {
+            if (scanning) {
+                value = false
+            } else {
+                delay(SEARCH_SETTLE)
+                value = true
+            }
+        }
     // Ready once the picked radio has finished its handshake (settings and radios nearby downloaded).
     LaunchedEffect(selected) {
         if (selected == null) return@LaunchedEffect
@@ -136,8 +193,8 @@ fun PairRadioContent(
             finish()
         } else {
             failed = true
+            // Clearing the pick starts the search again, through the effect above.
             selected = null
-            scanModel.startBleScan()
         }
     }
 
@@ -174,8 +231,37 @@ fun PairRadioContent(
 
             else -> {
                 if (failed) ErrorCard()
+                BluetoothBlockerCard(blocker, bluetoothPermission)
+                // The phone refused a scan or a pairing although the app holds the permission (a partial grant, or a
+                // phone maker's quirk). The Connections screen says so; this page only said it was looking.
+                if (blocker == null && blePermissionRefusal) {
+                    RecoveryCard(
+                        message = stringResource(Res.string.bonding_failed_permissions),
+                        actionLabel = stringResource(Res.string.open_settings),
+                        onAction = {
+                            scanModel.clearBlePermissionRefusal()
+                            bluetoothPermission.openAppSettings()
+                        },
+                        modifier = Modifier.padding(bottom = 16.dp),
+                        onDismiss = { scanModel.clearBlePermissionRefusal() },
+                        dismissContentDescription = stringResource(Res.string.close),
+                    )
+                }
                 if (radios.isEmpty()) {
-                    Looking()
+                    when (pairEmptyState(blocked = blocker != null, scanning = scanning || !searchStopped)) {
+                        // The card above says what to do. A spinner under it would promise a search that isn't running.
+                        PairEmptyState.BLOCKED -> Unit
+
+                        PairEmptyState.LOOKING -> Looking()
+
+                        PairEmptyState.STOPPED ->
+                            SearchAgain {
+                                scanModel.startPairingScan(
+                                    bluetooth = blocker == null,
+                                    network = localNetworkPermission.isGranted,
+                                )
+                            }
+                    }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         radios.forEach { entry ->
@@ -197,6 +283,118 @@ fun PairRadioContent(
                 }
             }
         }
+    }
+}
+
+/** Why Pair Your Radio can't search for Bluetooth radios, the most basic reason first. */
+internal enum class PairBluetoothBlocker {
+    /** The app may not scan: never asked, declined, or (before Android 12) no Location permission. */
+    PERMISSION,
+
+    /** The phone's Bluetooth is switched off. */
+    BLUETOOTH_OFF,
+
+    /** Android 11 and older return no scan results, and no error, while Location is switched off. */
+    LOCATION_OFF,
+}
+
+/**
+ * What stops a Bluetooth search, or null when nothing does. Hardware without Bluetooth has nothing to fix, so it is
+ * never "blocked": such a device pairs over USB or the network.
+ */
+internal fun pairBluetoothBlocker(
+    bluetoothSupported: Boolean,
+    permissionGranted: Boolean,
+    bluetoothOff: Boolean,
+    locationServicesOff: Boolean,
+): PairBluetoothBlocker? = when {
+    !bluetoothSupported -> null
+    !permissionGranted -> PairBluetoothBlocker.PERMISSION
+    bluetoothOff -> PairBluetoothBlocker.BLUETOOTH_OFF
+    locationServicesOff -> PairBluetoothBlocker.LOCATION_OFF
+    else -> null
+}
+
+/** What Pair Your Radio shows where the radios go while none has been found. */
+internal enum class PairEmptyState {
+    /** A card above already says why the page can't look and what to do about it. */
+    BLOCKED,
+
+    /** A search is running. */
+    LOOKING,
+
+    /** No search is running and nothing on the page explains why, so offer to start one. */
+    STOPPED,
+}
+
+internal fun pairEmptyState(blocked: Boolean, scanning: Boolean): PairEmptyState = when {
+    blocked -> PairEmptyState.BLOCKED
+    scanning -> PairEmptyState.LOOKING
+    else -> PairEmptyState.STOPPED
+}
+
+/** What to do about a Bluetooth search that can't run, with the button that does it. Nothing when it can. */
+@Composable
+private fun BluetoothBlockerCard(blocker: PairBluetoothBlocker?, permission: PermissionUiState) {
+    val spacing = Modifier.padding(bottom = 16.dp)
+    when (blocker) {
+        null -> Unit
+
+        PairBluetoothBlocker.PERMISSION -> {
+            val willNotAskAgain = permission.status == PermissionStatus.PERMANENTLY_DENIED
+            // Before Android 12 the permission behind a Bluetooth scan is Location, so the words have to name that.
+            val rationale =
+                when {
+                    willNotAskAgain && bleScanRequiresLocationServices ->
+                        Res.string.bluetooth_permission_blocked_rationale_pre31
+
+                    willNotAskAgain -> Res.string.bluetooth_permission_blocked_rationale
+
+                    bleScanRequiresLocationServices -> Res.string.bluetooth_permission_rationale_pre31
+
+                    else -> Res.string.bluetooth_permission_rationale
+                }
+            PermissionRecoveryCard(state = permission, rationale = stringResource(rationale), modifier = spacing)
+        }
+
+        PairBluetoothBlocker.BLUETOOTH_OFF ->
+            RecoveryCard(
+                message = stringResource(Res.string.bluetooth_disabled),
+                actionLabel = stringResource(Res.string.open_bluetooth_settings),
+                onAction = rememberOpenBluetoothSettings(),
+                modifier = spacing,
+            )
+
+        PairBluetoothBlocker.LOCATION_OFF ->
+            RecoveryCard(
+                message = stringResource(Res.string.ble_scan_needs_location_services),
+                actionLabel = stringResource(Res.string.open_location_settings),
+                onAction = rememberOpenLocationSettings(),
+                modifier = spacing,
+            )
+    }
+}
+
+/** Shown when no search is running and nothing else on the page says why, such as after the phone refused a scan. */
+@Composable
+private fun SearchAgain(onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            stringResource(Res.string.pangea_pair_failed_body),
+            style = Ios.type.body,
+            color = Ios.colors.secondaryLabel,
+            textAlign = TextAlign.Center,
+        )
+        IosButton(
+            text = stringResource(Res.string.pangea_pair_search_again),
+            onClick = onClick,
+            style = IosButtonStyle.Tinted,
+            fullWidth = false,
+        )
     }
 }
 
@@ -291,3 +489,6 @@ private fun RadioRow(entry: DeviceListEntry, onClick: () -> Unit) {
 
 /** How long to wait for a picked radio to connect and send its settings before offering the list again. */
 private val CONNECT_TIMEOUT = 90.seconds
+
+/** How long no search has to have been running before the page offers to start one, in place of its spinner. */
+private val SEARCH_SETTLE = 1.seconds

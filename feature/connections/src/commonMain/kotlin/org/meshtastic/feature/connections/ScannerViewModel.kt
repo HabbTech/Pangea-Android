@@ -439,12 +439,32 @@ open class ScannerViewModel(
      * The `finally` that clears [_isBleScanning] is guarded by a generation counter so a stale cancellation from a
      * prior scan cannot reset the flag on this new scan's state.
      */
-    fun startBleScan() {
+    fun startBleScan() = startBleScan(stopNetworkScanFirst = true)
+
+    /**
+     * Pangea: starts the discovery behind Pair Your Radio, which lists every radio in reach on one page, so Bluetooth
+     * and the local network are searched together. [startBleScan] and [startNetworkScan] can't do that between them:
+     * each cancels the other, for the Connections screen where one transport pane shows at a time, so calling one after
+     * the other leaves only the second running.
+     *
+     * A transport whose flag is false is stopped, not left alone, so the page can call this again when a permission is
+     * granted or Bluetooth is switched on and the running scans follow. Pass false for one the platform would refuse
+     * (Bluetooth without its permission, the local network without Android 17's).
+     */
+    fun startPairingScan(bluetooth: Boolean, network: Boolean) {
+        if (bluetooth) startBleScan(stopNetworkScanFirst = false) else stopBleScan()
+        _isNetworkScanning.value = network
+    }
+
+    /** Pangea: stops everything [startPairingScan] started. Idempotent. */
+    fun stopPairingScan() = stopAllScans()
+
+    private fun startBleScan(stopNetworkScanFirst: Boolean) {
         if (_isBleScanning.value || bleScanner == null || !bluetoothSupported || scanStartFailureCooldownActive.value) {
             return
         }
         // Cancel the other scan first so only one flag is ever true. Both stop methods are idempotent.
-        stopNetworkScan()
+        if (stopNetworkScanFirst) stopNetworkScan()
 
         _isBleScanning.value = true
         // A scan that starts is evidence the last refusal is behind us. Cleared optimistically rather than on connect:
