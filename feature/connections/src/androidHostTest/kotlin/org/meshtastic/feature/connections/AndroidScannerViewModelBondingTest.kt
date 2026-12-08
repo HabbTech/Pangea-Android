@@ -200,4 +200,100 @@ class AndroidScannerViewModelBondingTest {
         assertTrue(harness.bluetoothRepository.bondCalls.isEmpty())
         assertEquals(expectedFullAddress, harness.radioController.lastSetDeviceAddress)
     }
+
+    // ── Pangea: a failed pairing is also reported as state, so Pair Your Radio can go back to its list at once ──
+
+    @Test
+    fun `successful bond reports no pairing failure`() = runTest(harness.testDispatcher) {
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.pairingFailure.value)
+    }
+
+    @Test
+    fun `generic bond failure reports a pairing failure`() = runTest(harness.testDispatcher) {
+        // What Android's wrong-code and cancelled-dialog endings reach the view model as.
+        harness.bluetoothRepository.failBondWith(Exception("Bonding failed or was rejected"))
+
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac))
+        testScheduler.advanceUntilIdle()
+
+        runUntilSettled { viewModel.pairingFailure.value != null }
+        assertEquals(
+            PairingFailureEvent(attempt = 1, kind = PairingFailure.BLUETOOTH),
+            viewModel.pairingFailure.value,
+        )
+        assertNull(harness.radioController.lastSetDeviceAddress)
+    }
+
+    @Test
+    fun `a caller that shows the failure itself gets the report without the alert`() = runTest(harness.testDispatcher) {
+        harness.bluetoothRepository.failBondWith(Exception("Bonding failed or was rejected"))
+
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac), alertOnPairingFailure = false)
+        testScheduler.advanceUntilIdle()
+
+        runUntilSettled { viewModel.pairingFailure.value != null }
+        assertEquals(PairingFailure.BLUETOOTH, viewModel.pairingFailure.value?.kind)
+        // Pair Your Radio puts the failure on the page; an alert over it would say the same thing twice.
+        assertNull(harness.serviceRepository.errorMessage.value)
+    }
+
+    @Test
+    fun `the alert returns for the next caller that does not show failures itself`() = runTest(harness.testDispatcher) {
+        harness.bluetoothRepository.failBondWith(Exception("Bonding failed or was rejected"))
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac), alertOnPairingFailure = false)
+        testScheduler.advanceUntilIdle()
+        runUntilSettled { viewModel.pairingFailure.value?.attempt == 1 }
+
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac))
+        testScheduler.advanceUntilIdle()
+
+        runUntilSettled { harness.serviceRepository.errorMessage.value != null }
+        assertEquals(getString(Res.string.bonding_failed_retry), harness.serviceRepository.errorMessage.value)
+    }
+
+    @Test
+    fun `a second failed pairing is a new event`() = runTest(harness.testDispatcher) {
+        // The page tells a failure that followed its tap from an old one by this count.
+        harness.bluetoothRepository.failBondWith(Exception("Bonding failed or was rejected"))
+
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac), alertOnPairingFailure = false)
+        testScheduler.advanceUntilIdle()
+        runUntilSettled { viewModel.pairingFailure.value?.attempt == 1 }
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac), alertOnPairingFailure = false)
+        testScheduler.advanceUntilIdle()
+
+        runUntilSettled { viewModel.pairingFailure.value?.attempt == 2 }
+        assertEquals(
+            PairingFailureEvent(attempt = 2, kind = PairingFailure.BLUETOOTH),
+            viewModel.pairingFailure.value,
+        )
+    }
+
+    @Test
+    fun `security exception reports a pairing failure beside the permission refusal`() =
+        runTest(harness.testDispatcher) {
+            harness.bluetoothRepository.failBondWithSecurityException()
+
+            viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac))
+            testScheduler.advanceUntilIdle()
+
+            runUntilSettled { viewModel.pairingFailure.value != null }
+            assertEquals(PairingFailure.BLUETOOTH, viewModel.pairingFailure.value?.kind)
+            assertTrue(viewModel.blePermissionRefusal.value)
+        }
+
+    @Test
+    fun `bond failure after Android records the bond reports no pairing failure`() = runTest(harness.testDispatcher) {
+        // Android says the radio is bonded, so the view model goes on to connect: nothing failed for the page.
+        harness.bluetoothRepository.failBondAfterRecording(Exception("Timed out waiting for bonding to complete"))
+
+        viewModel.onSelected(ScannerViewModelHarness.unbondedBleEntry(mac))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(expectedFullAddress, harness.radioController.lastSetDeviceAddress)
+        assertNull(viewModel.pairingFailure.value)
+    }
 }

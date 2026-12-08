@@ -1649,6 +1649,8 @@
     <string name="pangea_open_in_maps">Open in Maps</string>
     <string name="pangea_open_settings">Open Settings</string>
     <string name="pangea_optional_gpio">Optional GPIO</string>
+    <string name="pangea_pair_code_failed">Pairing didn't finish</string>
+    <string name="pangea_pair_code_failed_body">Check the pairing code. It is the number on your radio's screen, or 123456 if your radio has no screen.</string>
     <string name="pangea_pair_code_hint">The first time, your phone may ask for a pairing code: enter the number shown on your radio's screen, or 123456 if it doesn't have one. After that it won't ask again.</string>
     <string name="pangea_pair_connecting">Connecting to your radio…</string>
     <string name="pangea_pair_desc">Turn on your radio and keep it close to your phone.</string>
@@ -1662,6 +1664,8 @@
     <string name="pangea_pair_search_again">Search Again</string>
     <string name="pangea_pair_title">Pair Your Radio</string>
     <string name="pangea_pair_try_again">Tap your radio below to try again.</string>
+    <string name="pangea_pair_usb_refused">USB access wasn't allowed</string>
+    <string name="pangea_pair_usb_refused_body">Pangea can use a radio on USB only after you allow it.</string>
     <string name="pangea_paste">Paste</string>
     <string name="pangea_pax_counter">PAX Counter</string>
     <string name="pangea_pax_log">PAX Counter Log</string>

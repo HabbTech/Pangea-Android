@@ -1613,6 +1613,8 @@ pangea_open_chat
 pangea_open_in_maps
 pangea_open_settings
 pangea_optional_gpio
+pangea_pair_code_failed
+pangea_pair_code_failed_body
 pangea_pair_code_hint
 pangea_pair_connecting
 pangea_pair_desc
@@ -1626,6 +1628,8 @@ pangea_pair_radio
 pangea_pair_search_again
 pangea_pair_title
 pangea_pair_try_again
+pangea_pair_usb_refused
+pangea_pair_usb_refused_body
 pangea_paste
 pangea_pax_counter
 pangea_pax_log

@@ -235,6 +235,28 @@ open class ScannerViewModel(
         _blePermissionRefusal.value = false
     }
 
+    private val _pairingFailure = MutableStateFlow<PairingFailureEvent?>(null)
+
+    /**
+     * Pangea: the latest tapped radio that stopped before it could start connecting, because Android's pairing dialog
+     * was cancelled, timed out or was given the wrong code, or because USB access was refused. Pair Your Radio watches
+     * this to go back to its list at once. Nothing else tells it: the connection state never changes, so the page could
+     * only wait out its own timeout.
+     */
+    val pairingFailure: StateFlow<PairingFailureEvent?> = _pairingFailure.asStateFlow()
+
+    /**
+     * Whether such a failure also raises the app-wide alert. False while Pair Your Radio is the caller: that page says
+     * what happened itself, in place, and during first-run setup the alert has no screen to appear on.
+     */
+    protected var alertOnPairingFailure = true
+        private set
+
+    /** Records a failed pairing. Called from the transport-specific bond and permission paths. */
+    protected fun reportPairingFailure(kind: PairingFailure) {
+        _pairingFailure.update { PairingFailureEvent(attempt = (it?.attempt ?: 0) + 1, kind = kind) }
+    }
+
     private val _isNetworkScanning = MutableStateFlow(false)
 
     /** Whether an NSD network scan is currently active. */
@@ -735,9 +757,12 @@ open class ScannerViewModel(
      * Called by the UI when a device has been tapped. BLE and USB entries may still need bonding/permission — the
      * concrete return value tells the caller whether the connection was initiated immediately.
      *
+     * @param alertOnPairingFailure false when the caller watches [pairingFailure] and shows a failed pairing itself, so
+     *   the app-wide alert is not raised as well.
      * @return `true` if the connection has been initiated; `false` if bonding/permission is pending.
      */
-    fun onSelected(entry: DeviceListEntry): Boolean {
+    fun onSelected(entry: DeviceListEntry, alertOnPairingFailure: Boolean = true): Boolean {
+        this.alertOnPairingFailure = alertOnPairingFailure
         // Stop discovery the moment the user picks a device, before any connection setup runs. The connect
         // attempt (BLE GATT or TCP) contends with an active BLE scan for the same radio resources during the
         // handshake; cancelling here keeps the lifecycle ordered: scan → stop → connect.

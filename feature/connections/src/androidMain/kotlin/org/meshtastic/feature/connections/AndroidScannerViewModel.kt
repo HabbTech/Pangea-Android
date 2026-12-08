@@ -90,6 +90,7 @@ class AndroidScannerViewModel(
                     // the user to find it themselves.
                     Logger.w(ex) { "Bonding failed for ${entry.device.address.anonymize} Permissions not granted" }
                     reportBlePermissionRefusal()
+                    reportPairingFailure(PairingFailure.BLUETOOTH)
                     false
                 } catch (ex: CancellationException) {
                     throw ex
@@ -105,10 +106,13 @@ class AndroidScannerViewModel(
                             "Bonding did not complete cleanly for ${entry.device.address.anonymize}; " +
                                 "waiting for an explicit retry"
                         }
-                        serviceRepository.setErrorMessage(
-                            text = getString(Res.string.bonding_failed_retry),
-                            severity = Severity.Warn,
-                        )
+                        if (alertOnPairingFailure) {
+                            serviceRepository.setErrorMessage(
+                                text = getString(Res.string.bonding_failed_retry),
+                                severity = Severity.Warn,
+                            )
+                        }
+                        reportPairingFailure(PairingFailure.BLUETOOTH)
                         false
                     }
                 }
@@ -128,10 +132,13 @@ class AndroidScannerViewModel(
                     changeDeviceAddress(entry.fullAddress)
                 } else {
                     Logger.e { "USB permission denied for device ${entry.address.anonymize()}" }
-                    serviceRepository.setErrorMessage(
-                        text = getString(Res.string.usb_permission_denied),
-                        severity = Severity.Warn,
-                    )
+                    if (alertOnPairingFailure) {
+                        serviceRepository.setErrorMessage(
+                            text = getString(Res.string.usb_permission_denied),
+                            severity = Severity.Warn,
+                        )
+                    }
+                    reportPairingFailure(PairingFailure.USB_PERMISSION)
                 }
             }
             .launchIn(viewModelScope)

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -46,8 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -67,6 +73,8 @@ import org.meshtastic.core.resources.network
 import org.meshtastic.core.resources.open_bluetooth_settings
 import org.meshtastic.core.resources.open_location_settings
 import org.meshtastic.core.resources.open_settings
+import org.meshtastic.core.resources.pangea_pair_code_failed
+import org.meshtastic.core.resources.pangea_pair_code_failed_body
 import org.meshtastic.core.resources.pangea_pair_code_hint
 import org.meshtastic.core.resources.pangea_pair_connecting
 import org.meshtastic.core.resources.pangea_pair_desc
@@ -77,6 +85,8 @@ import org.meshtastic.core.resources.pangea_pair_looking
 import org.meshtastic.core.resources.pangea_pair_search_again
 import org.meshtastic.core.resources.pangea_pair_title
 import org.meshtastic.core.resources.pangea_pair_try_again
+import org.meshtastic.core.resources.pangea_pair_usb_refused
+import org.meshtastic.core.resources.pangea_pair_usb_refused_body
 import org.meshtastic.core.resources.pangea_radio
 import org.meshtastic.core.resources.usb
 import org.meshtastic.core.ui.component.PermissionRecoveryCard
@@ -97,8 +107,11 @@ import org.meshtastic.core.ui.util.rememberLocalNetworkPermissionState
 import org.meshtastic.core.ui.util.rememberOpenBluetoothSettings
 import org.meshtastic.core.ui.util.rememberOpenLocationSettings
 import org.meshtastic.core.ui.viewmodel.ConnectionsViewModel
+import org.meshtastic.feature.connections.PairingFailure
+import org.meshtastic.feature.connections.PairingFailureEvent
 import org.meshtastic.feature.connections.ScannerViewModel
 import org.meshtastic.feature.connections.model.DeviceListEntry
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -139,7 +152,10 @@ fun PairRadioContent(
             locationServicesOff = bleScanRequiresLocationServices && isGpsDisabled(),
         )
     var selected by remember { mutableStateOf<DeviceListEntry?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    // How the last tap ended, when it did not end connected.
+    var failure by remember { mutableStateOf<PairOutcome?>(null) }
+    // The view model's count of failed pairings when the radio was tapped, to tell this tap's failure from an old one.
+    var failuresBeforeTap by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
 
     val currentOnPair by rememberUpdatedState(onPair)
@@ -180,19 +196,19 @@ fun PairRadioContent(
                 value = true
             }
         }
-    // Ready once the picked radio has finished its handshake (settings and radios nearby downloaded).
     LaunchedEffect(selected) {
         if (selected == null) return@LaunchedEffect
-        val ready =
-            withTimeoutOrNull(CONNECT_TIMEOUT) {
-                connectionsViewModel.connectionState
-                    .dropWhile { it is ConnectionState.Connected }
-                    .first { it is ConnectionState.Connected }
-            }
-        if (ready != null) {
+        val outcome =
+            awaitPairOutcome(
+                connectionState = connectionsViewModel.connectionState,
+                pairingFailure = scanModel.pairingFailure,
+                failuresBeforeTap = failuresBeforeTap,
+                timeout = CONNECT_TIMEOUT,
+            )
+        if (outcome == PairOutcome.CONNECTED) {
             finish()
         } else {
-            failed = true
+            failure = outcome
             // Clearing the pick starts the search again, through the effect above.
             selected = null
         }
@@ -230,7 +246,7 @@ fun PairRadioContent(
             working -> Progress()
 
             else -> {
-                if (failed) ErrorCard()
+                pairFailureToShow(failure, permissionRefused = blePermissionRefusal)?.let { ErrorCard(it) }
                 BluetoothBlockerCard(blocker, bluetoothPermission)
                 // The phone refused a scan or a pairing although the app holds the permission (a partial grant, or a
                 // phone maker's quirk). The Connections screen says so; this page only said it was looking.
@@ -266,9 +282,12 @@ fun PairRadioContent(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         radios.forEach { entry ->
                             RadioRow(entry) {
-                                failed = false
+                                failure = null
+                                // Read before the tap is handed on: a pairing can fail before onSelected returns.
+                                failuresBeforeTap = scanModel.pairingFailure.value?.attempt ?: 0
                                 // An unpaired radio asks for Android's pairing dialog first, then connects by itself.
-                                scanModel.onSelected(entry)
+                                // If that pairing fails this page says so, so the app-wide alert is not raised too.
+                                scanModel.onSelected(entry, alertOnPairingFailure = false)
                                 selected = entry
                             }
                         }
@@ -285,6 +304,60 @@ fun PairRadioContent(
         }
     }
 }
+
+/** How a tap on a radio ended. */
+internal enum class PairOutcome {
+    /** The radio connected and sent its settings. */
+    CONNECTED,
+
+    /** Nothing connected in time: the radio is off, out of range, or would not take the connection. */
+    TIMED_OUT,
+
+    /** Android's Bluetooth pairing ended without a bond: a wrong code, or a dialog cancelled or left unanswered. */
+    PAIRING_FAILED,
+
+    /** Android's dialog asking to let the app use the USB device was declined. */
+    USB_REFUSED,
+}
+
+/**
+ * Waits for the tapped radio to finish its handshake (settings and radios nearby downloaded), for its pairing to fail,
+ * or for [timeout], whichever comes first.
+ *
+ * A radio that was already connected when the tap landed doesn't count as [PairOutcome.CONNECTED] until the connection
+ * has dropped and come back. A pairing failure counts only if it is newer than [failuresBeforeTap], the view model's
+ * count when the radio was tapped, so one left from an earlier try can't end this one.
+ */
+internal suspend fun awaitPairOutcome(
+    connectionState: Flow<ConnectionState>,
+    pairingFailure: Flow<PairingFailureEvent?>,
+    failuresBeforeTap: Int,
+    timeout: Duration,
+): PairOutcome = withTimeoutOrNull(timeout) {
+    merge(
+        connectionState
+            .dropWhile { it is ConnectionState.Connected }
+            .filter { it is ConnectionState.Connected }
+            .map { PairOutcome.CONNECTED },
+        pairingFailure
+            .filterNotNull()
+            .filter { it.attempt > failuresBeforeTap }
+            .map {
+                when (it.kind) {
+                    PairingFailure.BLUETOOTH -> PairOutcome.PAIRING_FAILED
+                    PairingFailure.USB_PERMISSION -> PairOutcome.USB_REFUSED
+                }
+            },
+    )
+        .first()
+} ?: PairOutcome.TIMED_OUT
+
+/**
+ * The failure Pair Your Radio explains in its own card, or null. A pairing Android refused for want of a permission has
+ * a card of its own with the button that fixes it, and saying "check the code" beside that would point the wrong way.
+ */
+internal fun pairFailureToShow(failure: PairOutcome?, permissionRefused: Boolean): PairOutcome? =
+    failure.takeUnless { it == PairOutcome.PAIRING_FAILED && permissionRefused }
 
 /** Why Pair Your Radio can't search for Bluetooth radios, the most basic reason first. */
 internal enum class PairBluetoothBlocker {
@@ -427,10 +500,21 @@ private fun Progress() {
     }
 }
 
+/** Says how the last tap failed and what to try, in the words for that failure. */
 @Composable
-private fun ErrorCard() {
+private fun ErrorCard(failure: PairOutcome) {
     val c = Ios.colors
     val orange = c.systemOrange
+    val (title, body) =
+        when (failure) {
+            PairOutcome.PAIRING_FAILED -> Res.string.pangea_pair_code_failed to Res.string.pangea_pair_code_failed_body
+
+            PairOutcome.USB_REFUSED -> Res.string.pangea_pair_usb_refused to Res.string.pangea_pair_usb_refused_body
+
+            PairOutcome.TIMED_OUT,
+            PairOutcome.CONNECTED,
+            -> Res.string.pangea_pair_failed to Res.string.pangea_pair_failed_body
+        }
     Column(
         Modifier.fillMaxWidth()
             .padding(bottom = 16.dp)
@@ -442,9 +526,9 @@ private fun ErrorCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(IosIcons.WarningFill, contentDescription = null, tint = orange, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.pangea_pair_failed), style = Ios.type.headline, color = orange)
+            Text(stringResource(title), style = Ios.type.headline, color = orange)
         }
-        Text(stringResource(Res.string.pangea_pair_failed_body), style = Ios.type.subheadline, color = c.secondaryLabel)
+        Text(stringResource(body), style = Ios.type.subheadline, color = c.secondaryLabel)
         Text(stringResource(Res.string.pangea_pair_try_again), style = Ios.type.subheadline, color = c.label)
     }
 }
