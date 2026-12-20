@@ -56,6 +56,17 @@ sealed interface Basemap {
     ) : Basemap
 }
 
+/**
+ * Whether the map is dark at the top of the screen whatever the app's theme: satellite photographs, alone or under a
+ * hybrid's labels, and the dark street style. The status bar's icons are drawn light over these.
+ */
+val Basemap.isDarkUnderStatusBar: Boolean
+    get() =
+        when (this) {
+            is Basemap.Vector -> imagery != null || id == Basemaps.Dark.id
+            is Basemap.Raster -> photographic
+        }
+
 /** The photographs a hybrid basemap draws, and the style layer they go under (everything from it up stays on top). */
 data class HybridImagery(val spec: RasterTileSpec, val belowLayer: String)
 

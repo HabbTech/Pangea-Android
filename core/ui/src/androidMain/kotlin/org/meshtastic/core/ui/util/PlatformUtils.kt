@@ -18,6 +18,7 @@
 
 package org.meshtastic.core.ui.util
 
+import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.ActivityNotFoundException
@@ -49,6 +50,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import co.touchlab.kermit.Logger
@@ -272,6 +274,19 @@ actual fun isContrastIncreased(): Boolean {
 }
 
 actual fun supportsBackdropBlur(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+
+@Composable
+actual fun LightStatusBarIcons(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(enabled, view) {
+        var context = view.context
+        while (context !is Activity && context is android.content.ContextWrapper) context = context.baseContext
+        val controller = (context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = controller?.isAppearanceLightStatusBars
+        if (enabled) controller?.isAppearanceLightStatusBars = false
+        onDispose { if (enabled && before != null) controller.isAppearanceLightStatusBars = before }
+    }
+}
 
 @Composable
 actual fun IosAlertWindowMotion() {

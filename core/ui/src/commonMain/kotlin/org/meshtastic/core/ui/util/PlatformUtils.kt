@@ -111,6 +111,12 @@ expect val bleScanRequiresLocationServices: Boolean
 @Composable expect fun IosAlertWindowMotion()
 
 /**
+ * While [enabled], the status bar's clock and icons are drawn light, for a page whose top is dark whatever the theme
+ * (satellite imagery on the map). They go back to what they were when it leaves or [enabled] turns off.
+ */
+@Composable expect fun LightStatusBarIcons(enabled: Boolean)
+
+/**
  * Whether the platform can blur what is drawn behind an element (`RenderEffect`: Android 12 and later, and the
  * desktop). Without it, glass is a plain translucent fill.
  */

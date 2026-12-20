@@ -58,6 +58,7 @@ import org.meshtastic.core.ui.ios.IosGlassMapTextButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.core.ui.util.KeepScreenOn
+import org.meshtastic.core.ui.util.LightStatusBarIcons
 import org.meshtastic.core.ui.util.LocalMapPlainMode
 import org.meshtastic.core.ui.util.LocalMapTopInset
 import org.meshtastic.core.ui.util.MapViewProvider
@@ -89,6 +90,7 @@ import org.meshtastic.feature.map.maplibre.layers.CustomLayer
 import org.meshtastic.feature.map.maplibre.style.Basemap
 import org.meshtastic.feature.map.maplibre.style.Basemaps
 import org.meshtastic.feature.map.maplibre.style.MapOverlay
+import org.meshtastic.feature.map.maplibre.style.isDarkUnderStatusBar
 
 /**
  * MapLibre implementation of [MapViewProvider], shared by the F-Droid flavor and the desktop app.
@@ -197,6 +199,9 @@ class MapLibreMapViewProvider(
         // same reason, and a map that sleeps mid-walk is the one complaint a location-follow feature always draws.
         // Expert Mode only: the iPhone app lets the phone lock as usual on standard mode's map.
         KeepScreenOn(location.following && !plain)
+
+        // Over satellite imagery the clock and status icons would be dark on dark in light mode.
+        LightStatusBarIcons(basemap.isDarkUnderStatusBar)
 
         Box(modifier = modifier.fillMaxSize()) {
             MeshMap(
