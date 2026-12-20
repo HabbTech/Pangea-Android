@@ -64,10 +64,12 @@ import org.meshtastic.core.ui.ios.IosColors
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
+import org.meshtastic.core.ui.ios.bodyBold
 import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.ios.brandSecondary
 import org.meshtastic.core.ui.ios.increasedContrast
 import org.meshtastic.core.ui.ios.iosLastLine
+import org.meshtastic.core.ui.ios.title1Bold
 import org.meshtastic.core.ui.ios.title2Bold
 
 /** The grey behind a light-mode iOS sheet. */
@@ -217,7 +219,7 @@ internal fun IosSetupPage(
         header?.invoke()
         Text(
             text = title.iosLastLine(),
-            style = if (largeTitle) Ios.type.largeTitle else Ios.type.title1.copy(fontWeight = FontWeight.Bold),
+            style = if (largeTitle) Ios.type.largeTitle else Ios.type.title1Bold,
             color = c.label,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = spacing.aboveTitle),
@@ -229,9 +231,12 @@ internal fun IosSetupPage(
             val text =
                 remember(description, settingsWord, linkColor, onDescriptionLink, plainDescription) {
                     buildAnnotatedString {
-                        // Same length either way, so the link below lands on the same letters.
-                        append(if (plainDescription) description.iosLastLine() else description)
-                        val at = description.lastIndexOf(settingsWord)
+                        // A grey explanation keeps a short last word with the one before; a bold one may break after
+                        // a hyphen ("BLE-" / "based"), as iOS breaks it.
+                        val shown =
+                            if (plainDescription) description.iosLastLine() else description.replace("-", "-\u200B")
+                        append(shown)
+                        val at = shown.lastIndexOf(settingsWord)
                         if (onDescriptionLink != null && at >= 0) {
                             addLink(
                                 LinkAnnotation.Clickable(
@@ -248,7 +253,8 @@ internal fun IosSetupPage(
                 }
             Text(
                 text = text,
-                style = if (plainDescription) Ios.type.body else Ios.type.headline,
+                // iOS: `.body.bold()` on the permission pages.
+                style = if (plainDescription) Ios.type.body else Ios.type.bodyBold,
                 color = if (plainDescription) c.secondaryLabel else c.label,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = spacing.aboveDescription),

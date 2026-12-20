@@ -103,8 +103,8 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
                         }
                         .padding(horizontal = PILL_LABEL_INSET),
                 ) {
-                    // The symbol's centre sits 20 pt under the bar's top edge and the label's 44 pt under it.
-                    Box(Modifier.align(Alignment.TopCenter).offset(y = (-1).dp)) {
+                    // The symbol's centre sits 20.7 pt under the bar's top edge and the label's 43 pt under it.
+                    Box(Modifier.align(Alignment.TopCenter).offset(y = 2.8.dp)) {
                         Box(Modifier.size(TAB_ICON_BOX), contentAlignment = Alignment.Center) { tab.icon(tint) }
                         if (tab.badge > 0) IosBadge(tab.badge, Modifier.align(Alignment.TopEnd).offset(x = 11.dp))
                     }
@@ -113,7 +113,7 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
                         style = Ios.type.caption2.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                         color = tint,
                         maxLines = 1,
-                        modifier = Modifier.align(Alignment.TopCenter).offset(y = 33.5.dp),
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = 35.dp),
                     )
                 }
             }

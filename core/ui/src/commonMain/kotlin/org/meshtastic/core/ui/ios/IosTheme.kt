@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.inter_bold
+import org.meshtastic.core.resources.inter_medium
 import org.meshtastic.core.resources.inter_regular
 import org.meshtastic.core.resources.inter_semibold
 
@@ -165,16 +167,33 @@ val IosColors.rule: Color
 /** How thick [rule] is drawn. */
 val IosRuleThickness = 1.dp
 
-/**
- * [IosTypography.title2] in bold. Inter's semibold stands in for San Francisco's bold and happens to run as wide at
- * this size, where the regular weight runs 6% wider, so the bold takes almost none of the regular's tightening.
- */
+// The bold forms of three styles, each with its own fit: against San Francisco's bold, Inter's bold runs a different
+// amount wide at each size than Inter's regular does against San Francisco's regular.
+
+/** [IosTypography.title1] in bold: a setup page's title. */
+val IosTypography.title1Bold: TextStyle
+    get() =
+        title1.copy(
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (TITLE1_TRACKING / TITLE1_SIZE + TIGHTEN_TITLE1_BOLD).em,
+        )
+
+/** [IosTypography.title2] in bold: a section title on a page. */
 val IosTypography.title2Bold: TextStyle
     get() =
         title2.copy(
             fontWeight = FontWeight.Bold,
             letterSpacing = (TITLE2_TRACKING / TITLE2_SIZE + TIGHTEN_TITLE2_BOLD).em,
         )
+
+/** [IosTypography.body] in bold (SwiftUI's `.body.bold()`): the explanation on a permission page. */
+val IosTypography.bodyBold: TextStyle
+    get() = body.copy(fontWeight = FontWeight.Bold, letterSpacing = (BODY_TRACKING / BODY_SIZE + TIGHTEN_BODY_BOLD).em)
+
+private const val TITLE1_TRACKING = 0.38f
+private const val TITLE1_SIZE = 28
+private const val BODY_TRACKING = -0.43f
+private const val BODY_SIZE = 17
 
 private const val TITLE2_TRACKING = -0.26f
 private const val TITLE2_SIZE = 22
@@ -281,10 +300,12 @@ private const val INTER_TIGHTEN = -0.012f
 // How much each style is tightened, in em. San Francisco is two designs, a wide one for text sizes and a narrow one
 // for titles, where Inter is one: so against the iPhone app's own screens Inter comes out up to 5% too wide in titles
 // and up to 3% too narrow in body text under one figure for all. These are fitted to the same words measured on both.
-private const val TIGHTEN_LARGE_TITLE = -0.032f
+private const val TIGHTEN_LARGE_TITLE = -0.042f
 private const val TIGHTEN_TITLE1 = -0.038f
+private const val TIGHTEN_TITLE1_BOLD = -0.043f
 private const val TIGHTEN_TITLE2 = -0.030f
-private const val TIGHTEN_TITLE2_BOLD = -0.003f
+private const val TIGHTEN_TITLE2_BOLD = -0.015f
+private const val TIGHTEN_BODY_BOLD = 0.003f
 private const val TIGHTEN_TITLE3 = -0.016f
 private const val TIGHTEN_HEADLINE = 0.006f
 private const val TIGHTEN_BODY = -0.004f
@@ -306,11 +327,11 @@ fun iosTypography(family: FontFamily): IosTypography {
     )
     return IosTypography(
         largeTitle = style(34, 41, 0.40f, FontWeight.Bold, TIGHTEN_LARGE_TITLE),
-        title1 = style(28, 34, 0.38f, tighten = TIGHTEN_TITLE1),
+        title1 = style(TITLE1_SIZE, 34, TITLE1_TRACKING, tighten = TIGHTEN_TITLE1),
         title2 = style(TITLE2_SIZE, 28, TITLE2_TRACKING, tighten = TIGHTEN_TITLE2),
         title3 = style(20, 25, -0.45f, tighten = TIGHTEN_TITLE3),
         headline = style(17, 22, -0.43f, FontWeight.SemiBold, TIGHTEN_HEADLINE),
-        body = style(17, 22, -0.43f, tighten = TIGHTEN_BODY),
+        body = style(BODY_SIZE, 22, BODY_TRACKING, tighten = TIGHTEN_BODY),
         callout = style(16, 21, -0.31f, tighten = TIGHTEN_BODY),
         subheadline = style(15, 20, -0.23f, tighten = TIGHTEN_SMALL_TEXT),
         footnote = style(13, 18, -0.08f, tighten = TIGHTEN_SMALL_TEXT),
@@ -320,10 +341,17 @@ fun iosTypography(family: FontFamily): IosTypography {
     )
 }
 
-/** Inter Regular and SemiBold (SIL Open Font License 1.1; the notice is in the font files). Bold renders SemiBold. */
+/**
+ * Inter 3.19 in the four weights iOS's text styles use: Regular, Medium, SemiBold and Bold (SIL Open Font License 1.1;
+ * the licence ships with the app as `files/inter-font-license.txt`).
+ */
 @Composable
-fun interFontFamily(): FontFamily =
-    FontFamily(Font(Res.font.inter_regular, FontWeight.Normal), Font(Res.font.inter_semibold, FontWeight.SemiBold))
+fun interFontFamily(): FontFamily = FontFamily(
+    Font(Res.font.inter_regular, FontWeight.Normal),
+    Font(Res.font.inter_medium, FontWeight.Medium),
+    Font(Res.font.inter_semibold, FontWeight.SemiBold),
+    Font(Res.font.inter_bold, FontWeight.Bold),
+)
 
 /**
  * The colours of a sheet in Dark Mode: iOS lifts a sheet off the screen by drawing it in its *elevated* greys, so the

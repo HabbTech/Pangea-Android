@@ -266,7 +266,7 @@ private fun TabIcon(destination: TopLevelDestination, tint: Color) {
     // Each symbol at the size its glyph has on the iPhone app's tab bar (they fill their boxes differently).
     val (icon, size) =
         when (destination) {
-            TopLevelDestination.Map -> IosIcons.Map to 33.dp
+            TopLevelDestination.Map -> IosIcons.Map to 30.dp
             TopLevelDestination.Messages -> IosIcons.Bubble to 31.dp
             TopLevelDestination.Settings -> IosIcons.Gear to 27.dp
             TopLevelDestination.Connect -> IosIcons.Link to 31.dp
