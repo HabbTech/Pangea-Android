@@ -108,6 +108,12 @@ class FakeUiPrefs : UiPrefs {
         messagesTipShown.value = count
     }
 
+    override val provideLocationByDefault = MutableStateFlow(false)
+
+    override fun setProvideLocationByDefault(provide: Boolean) {
+        provideLocationByDefault.value = provide
+    }
+
     override val powerMode = MutableStateFlow(PowerMode.STANDARD)
 
     override fun setPowerMode(mode: PowerMode) {

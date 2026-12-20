@@ -66,6 +66,7 @@ import org.meshtastic.feature.map.BaseMapViewModel
 import org.meshtastic.feature.map.MapNodePolicy
 import org.meshtastic.feature.map.component.MapEngineUnavailable
 import org.meshtastic.feature.map.maplibre.component.MeshMapOrnaments
+import org.meshtastic.feature.map.maplibre.component.PlainMapOrnaments
 import org.meshtastic.feature.map.maplibre.geojson.ClusterMember
 import org.meshtastic.feature.map.maplibre.geojson.rememberFeatureSource
 import org.meshtastic.feature.map.maplibre.layers.BasemapContentLayers
@@ -226,6 +227,8 @@ fun MeshMap(
     onMapClick: (Position) -> Unit = {},
     /** Keeps the camera centre, scale bar and attribution clear of chrome drawn over the map (Pangea's tab bar). */
     cameraPadding: PaddingValues = PaddingValues(),
+    /** Standard mode's map: the attribution sits beside the logo, clear of the map style button. */
+    plainOrnaments: Boolean = false,
 ) {
     // No engine on this device means presenting a map is the UnsatisfiedLinkError crash in #7001. Covers the view
     // only: `rememberMapState` builds the native runtime itself, so a runtime that cannot come up at all has already
@@ -258,7 +261,7 @@ fun MeshMap(
                 }
             }
         },
-        overlay = { include(MeshMapOrnaments) },
+        overlay = { include(if (plainOrnaments) PlainMapOrnaments else MeshMapOrnaments) },
     )
 }
 

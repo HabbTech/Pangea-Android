@@ -78,6 +78,13 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { it[KEY_MESSAGES_TIP_SHOWN] = count } }
     }
 
+    override val provideLocationByDefault: StateFlow<Boolean> =
+        dataStore.data.map { it[KEY_PROVIDE_LOCATION_DEFAULT] ?: false }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    override fun setProvideLocationByDefault(provide: Boolean) {
+        scope.launch { dataStore.edit { it[KEY_PROVIDE_LOCATION_DEFAULT] = provide } }
+    }
+
     override val powerMode: StateFlow<PowerMode> =
         dataStore.data
             .map { PowerMode.fromName(it[KEY_POWER_MODE]) }
@@ -221,7 +228,10 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
     override fun shouldProvideNodeLocation(nodeNum: Int): StateFlow<Boolean> =
         cachedFlow(provideNodeLocationFlows, nodeNum) {
             val key = booleanPreferencesKey(provideLocationKey(nodeNum))
-            dataStore.data.map { it[key] ?: false }.stateIn(scope, SharingStarted.Eagerly, false)
+            // A radio with no choice of its own takes the one made during setup.
+            dataStore.data
+                .map { it[key] ?: it[KEY_PROVIDE_LOCATION_DEFAULT] ?: false }
+                .stateIn(scope, SharingStarted.Eagerly, false)
         }
 
     override fun setShouldProvideNodeLocation(nodeNum: Int, provide: Boolean) {
@@ -357,6 +367,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_EXPERT_MODE_ENABLED = booleanPreferencesKey("expert-mode-enabled")
         val KEY_EVERYONE_NEARBY_NOTIFICATIONS = booleanPreferencesKey("pangea-everyone-nearby-notifications")
         val KEY_MESSAGES_TIP_SHOWN = intPreferencesKey("pangea-messages-tip-shown")
+        val KEY_PROVIDE_LOCATION_DEFAULT = booleanPreferencesKey("pangea-provide-location-default")
         val KEY_POWER_MODE = stringPreferencesKey("power_mode")
         val KEY_THEME = intPreferencesKey("theme")
         private val KEY_UNITS_OVERRIDE = intPreferencesKey("units_override")

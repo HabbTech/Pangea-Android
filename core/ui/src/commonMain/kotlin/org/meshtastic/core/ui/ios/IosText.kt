@@ -16,6 +16,8 @@
  */
 package org.meshtastic.core.ui.ios
 
+import androidx.compose.ui.text.TextLayoutResult
+
 private const val NO_BREAK_SPACE = '\u00A0'
 
 /** A last word this long or shorter is not left on a line of its own. */
@@ -33,4 +35,14 @@ fun String.iosLastLine(): String {
     val hasThreeWords = lastSpace > 0 && text.lastIndexOf(' ', lastSpace - 1) > 0
     if (!hasThreeWords || lastWord > SHORT_LAST_WORD) return this
     return text.substring(0, lastSpace) + NO_BREAK_SPACE + text.substring(lastSpace + 1)
+}
+
+/**
+ * The room, in pixels, on each side of a laid-out text's longest line. Centre-aligned text that wraps is as wide as its
+ * parent here; iOS sizes it to its longest line, counting the space that line ends in. Moving the text over by this
+ * much puts it where iOS does when it sits in a leading-aligned stack.
+ */
+fun TextLayoutResult.leadingSlack(): Int {
+    val widest = (0 until lineCount).maxOfOrNull { multiParagraph.getLineWidth(it) } ?: return 0
+    return ((size.width - widest) / 2).toInt().coerceAtLeast(0)
 }

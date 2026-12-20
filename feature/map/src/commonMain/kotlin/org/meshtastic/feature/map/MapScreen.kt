@@ -115,7 +115,7 @@ private fun PlainMap(
                 sitePlannerNodeNum = null,
             )
         }
-        PangeaLogoButton(Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp))
+        PangeaLogoButton(Modifier.statusBarsPadding().padding(start = 16.dp, top = BarButtonTop))
         val positioned by viewModel.nodesWithPosition.collectAsStateWithLifecycle()
         if (positioned.none { it.num != ourNodeNum }) NoLocationsCard()
     }
@@ -145,7 +145,7 @@ private fun ExpertMap(
             )
         }
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = BarButtonTop),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PangeaLogoButton()
@@ -167,7 +167,7 @@ private fun BoxScope.NoLocationsCard() {
     Column(
         Modifier.align(Alignment.TopCenter)
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 68.dp)
+            .padding(start = 16.dp, end = 16.dp, top = BarButtonTop + 60.dp)
             .fillMaxWidth()
             .iosGlassShadow(RoundedCornerShape(22.dp), c)
             .clip(RoundedCornerShape(22.dp))
@@ -182,3 +182,6 @@ private fun BoxScope.NoLocationsCard() {
 
 /** The floating logo row's height, which the map's own controls stay below. */
 private val HEADER_ROW = 60.dp
+
+/** Where a bar's 44 dp buttons start under the status bar, as in `IosTopBar`. */
+private val BarButtonTop = 12.3.dp

@@ -31,6 +31,7 @@ import org.meshtastic.core.resources.mesh_map_location
 import org.meshtastic.core.resources.mesh_map_location_description
 import org.meshtastic.core.resources.pangea_continuous_location_desc
 import org.meshtastic.core.resources.pangea_continuous_location_title
+import org.meshtastic.core.resources.pangea_enable_location_sharing
 import org.meshtastic.core.resources.phone_location
 import org.meshtastic.core.resources.phone_location_description
 import org.meshtastic.core.resources.share_location
@@ -41,12 +42,24 @@ import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.PermissionStatus
 
 /**
- * Phone Location, as on the iPhone app: what the phone's location is used for, with one button that asks for it. iOS
- * also has two switches here (share location, background activity); Android keeps location sharing per radio, set once
- * one is paired, and shares in the background from its service, so they are left out.
+ * Phone Location, as on the iPhone app: what the phone's location is used for, a switch to share it with the mesh, and
+ * one button that asks for the permission.
+ *
+ * iOS has a second switch, Enable Background Activity, which starts the session that lets it keep reading the location
+ * behind other apps. Android has no such session to start: its mesh service reads the location in the background
+ * whenever sharing is on. A switch for it here would do nothing, so it is left out.
+ *
+ * @param shareLocation Whether Enable Location Sharing is on.
+ * @param onShareLocationChange A tap on that switch.
  */
 @Composable
-internal fun LocationScreen(status: PermissionStatus, onPrimaryAction: () -> Unit, onOpenSettings: () -> Unit) {
+internal fun LocationScreen(
+    status: PermissionStatus,
+    onPrimaryAction: () -> Unit,
+    onOpenSettings: () -> Unit,
+    shareLocation: Boolean = false,
+    onShareLocationChange: (Boolean) -> Unit = {},
+) {
     val c = Ios.colors
     PermissionScreenLayout(
         headlineRes = Res.string.phone_location,
@@ -58,6 +71,13 @@ internal fun LocationScreen(status: PermissionStatus, onPrimaryAction: () -> Uni
                 titleRes = Res.string.share_location,
                 subtitleRes = Res.string.share_location_description,
                 tint = c.systemBlue,
+                switch =
+                FeatureSwitch(
+                    icon = IosIcons.LocationCircle,
+                    labelRes = Res.string.pangea_enable_location_sharing,
+                    checked = shareLocation,
+                    onChange = onShareLocationChange,
+                ),
             ),
             FeatureUIData(
                 icon = IosIcons.LocationFill,

@@ -1435,6 +1435,7 @@ pangea_discovery_modem_presets
 pangea_display_name
 pangea_edit_profile
 pangea_elev_gain
+pangea_enable_location_sharing
 pangea_encrypted
 pangea_encrypted_only
 pangea_env_dew_point_now

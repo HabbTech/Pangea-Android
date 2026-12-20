@@ -112,6 +112,15 @@ interface UiPrefs {
 
     fun setMessagesTipShown(count: Int)
 
+    /**
+     * Pangea: "Enable Location Sharing" on setup's Phone Location page, as on the iPhone app. Setup comes before a
+     * radio is paired, so this is the starting value of [shouldProvideNodeLocation] for every radio that has no choice
+     * of its own yet.
+     */
+    val provideLocationByDefault: StateFlow<Boolean>
+
+    fun setProvideLocationByDefault(provide: Boolean)
+
     /** The user-selected [PowerMode]; the effective mode may be more aggressive (see PowerModeManager). */
     val powerMode: StateFlow<PowerMode>
 

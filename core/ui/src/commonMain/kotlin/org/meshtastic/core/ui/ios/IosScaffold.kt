@@ -72,6 +72,12 @@ val LocalIosBottomInset = compositionLocalOf { 0.dp }
 private val TopBarHeight = 60.dp
 
 /**
+ * Padding above a top bar's buttons, inside the bar's height. With it the buttons stand 12.3 dp under the status bar
+ * and 3.7 dp above the bar's lower edge, which is where the iPhone's stand against its large title.
+ */
+val IosTopBarDrop = 8.7.dp
+
+/**
  * A screen with an iOS large title, like Chats and Settings: glass buttons at the top ([leading], [trailing]), the 34
  * dp bold [title] under them, and a list. Scrolling the title away fades a 17 dp inline title into the top bar.
  * [header] sits under the large title and scrolls with it (a search field, a "Configuration for:" card).
@@ -305,6 +311,7 @@ fun IosTopBar(
             Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(TopBarHeight)
+                .padding(top = IosTopBarDrop)
                 .padding(horizontal = IosInset),
             leading = {
                 Row(

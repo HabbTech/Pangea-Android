@@ -41,6 +41,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
+private const val RADIO_A = 0x1234
+private const val RADIO_B = 0x5678
+
 class UiPrefsImplTest {
     private lateinit var tmpDir: Path
     private lateinit var dataStore: DataStore<Preferences>
@@ -120,6 +123,31 @@ class UiPrefsImplTest {
     }
 
     @Test fun `expert mode defaults to false`() = testScope.runTest { assertFalse(prefs.expertModeEnabled.value) }
+
+    @Test
+    fun `a radio with no choice of its own takes setup's location sharing choice`() = testScope.runTest {
+        assertFalse(prefs.shouldProvideNodeLocation(RADIO_A).value)
+
+        prefs.setProvideLocationByDefault(true)
+        advanceUntilIdle()
+        assertTrue(prefs.provideLocationByDefault.value)
+        assertTrue(prefs.shouldProvideNodeLocation(RADIO_A).value)
+        assertTrue(prefs.shouldProvideNodeLocation(RADIO_B).value)
+    }
+
+    @Test
+    fun `a radio's own location sharing choice wins over setup's`() = testScope.runTest {
+        prefs.setProvideLocationByDefault(true)
+        prefs.setShouldProvideNodeLocation(RADIO_A, false)
+        advanceUntilIdle()
+        assertFalse(prefs.shouldProvideNodeLocation(RADIO_A).value)
+        assertTrue(prefs.shouldProvideNodeLocation(RADIO_B).value)
+
+        prefs.setProvideLocationByDefault(false)
+        prefs.setShouldProvideNodeLocation(RADIO_B, true)
+        advanceUntilIdle()
+        assertTrue(prefs.shouldProvideNodeLocation(RADIO_B).value)
+    }
 
     @Test
     fun `expert mode flow emits when toggled`() = testScope.runTest {

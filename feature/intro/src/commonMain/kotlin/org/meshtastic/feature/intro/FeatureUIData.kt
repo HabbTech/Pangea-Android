@@ -29,6 +29,7 @@ import org.jetbrains.compose.resources.StringResource
  * @param tint The symbol's colour where iOS draws it in colour (location blue, map-pin red, …); null is the text
  *   colour.
  * @param capsule Draws the symbol on a dark capsule, as iOS's custom Bluetooth symbol.
+ * @param switch A switch under the row, where iOS has one.
  */
 internal data class FeatureUIData(
     val icon: ImageVector,
@@ -36,4 +37,5 @@ internal data class FeatureUIData(
     val subtitleRes: StringResource,
     val tint: Color? = null,
     val capsule: Boolean = false,
+    val switch: FeatureSwitch? = null,
 )

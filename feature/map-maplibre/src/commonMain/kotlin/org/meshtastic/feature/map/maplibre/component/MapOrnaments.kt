@@ -16,6 +16,15 @@
  */
 package org.meshtastic.feature.map.maplibre.component
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.maplibre.compose.overlay.AttributionLinks
+import org.maplibre.compose.overlay.ExpandingAttributionButton
+import org.maplibre.compose.overlay.LocalCameraPadding
+import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.include
 import org.maplibre.compose.overlay.MapOverlay as MaplibreOverlay
 
@@ -36,3 +45,31 @@ internal val MeshMapOrnaments: MaplibreOverlay = MaplibreOverlay {
     // The logo and the attribution button, in the places `MapOverlay.Default` puts them.
     include(MaplibreOverlay.AttributionOnly)
 }
+
+/**
+ * Standard mode's ornaments: the logo with the attribution button beside it, both at the bottom's start, where the
+ * iPhone's map keeps its "Maps" mark and "Legal" link. The bottom's end belongs to the map style button there, and the
+ * library's own attribution button, placed at the end, would sit under it.
+ */
+internal val PlainMapOrnaments: MaplibreOverlay = MaplibreOverlay {
+    // Inside the camera padding and the library's own margin, as its default ornaments are.
+    Row(
+        Modifier.align(Alignment.BottomStart)
+            .padding(LocalCameraPadding.current)
+            .padding(MaplibreOverlay.Spacing)
+            .padding(end = StyleButtonRoom),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        MaplibreLogo()
+        ExpandingAttributionButton(
+            contentAlignment = Alignment.BottomStart,
+            // The credit wraps in the room beside the style button; cut short it would not say whose the data is.
+            expandedContent = { attributions, textStyle ->
+                AttributionLinks(attributions = attributions, textStyle = textStyle, breakWithinAttribution = true)
+            },
+        )
+    }
+}
+
+/** The map style button's 44 dp and its margins, kept clear at the bottom's end. */
+private val StyleButtonRoom = 64.dp

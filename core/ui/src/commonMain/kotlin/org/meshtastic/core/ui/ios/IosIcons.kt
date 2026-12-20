@@ -2321,33 +2321,35 @@ object IosIcons {
 
     /** `chevron.left`, for the back button. */
     val ChevronLeft: ImageVector by lazy {
+        // A little left of centre, as SF Symbols draws it in a bar button.
         icon("ios.chevron.left") {
             stroked(width = 2.4f) {
-                moveTo(15f, 4.5f)
-                lineTo(7.5f, 12f)
-                lineTo(15f, 19.5f)
+                moveTo(14.4f, 4.5f)
+                lineTo(6.9f, 12f)
+                lineTo(14.4f, 19.5f)
             }
         }
     }
 
     /** `square.and.pencil`, the compose button on Chats. */
     val Compose: ImageVector by lazy {
+        // Low and a little right in its box, as SF Symbols draws it in a bar button.
         icon("ios.compose") {
             stroked(width = 1.8f) {
-                moveTo(11f, 4.5f)
-                lineTo(6f, 4.5f)
-                curveTo(4.6f, 4.5f, 3.5f, 5.6f, 3.5f, 7f)
-                lineTo(3.5f, 18f)
-                curveTo(3.5f, 19.4f, 4.6f, 20.5f, 6f, 20.5f)
-                lineTo(17f, 20.5f)
-                curveTo(18.4f, 20.5f, 19.5f, 19.4f, 19.5f, 18f)
-                lineTo(19.5f, 13f)
-                moveTo(9.5f, 14.5f)
-                lineTo(10.2f, 11.4f)
-                lineTo(18.6f, 3.0f)
-                curveTo(19.2f, 2.4f, 20.2f, 2.4f, 20.8f, 3.0f)
-                curveTo(21.4f, 3.6f, 21.4f, 4.6f, 20.8f, 5.2f)
-                lineTo(12.4f, 13.6f)
+                moveTo(11.6f, 5.9f)
+                lineTo(6.6f, 5.9f)
+                curveTo(5.2f, 5.9f, 4.1f, 7f, 4.1f, 8.4f)
+                lineTo(4.1f, 19.4f)
+                curveTo(4.1f, 20.8f, 5.2f, 21.9f, 6.6f, 21.9f)
+                lineTo(17.6f, 21.9f)
+                curveTo(19f, 21.9f, 20.1f, 20.8f, 20.1f, 19.4f)
+                lineTo(20.1f, 14.4f)
+                moveTo(10.1f, 15.9f)
+                lineTo(10.8f, 12.8f)
+                lineTo(19.2f, 4.4f)
+                curveTo(19.8f, 3.8f, 20.8f, 3.8f, 21.4f, 4.4f)
+                curveTo(22f, 5f, 22f, 6f, 21.4f, 6.6f)
+                lineTo(13f, 15f)
                 close()
             }
         }
@@ -2599,15 +2601,15 @@ object IosIcons {
         }
     }
 
-    /** `location.circle`: a location arrow in a circle; the heading position flag. */
+    /** `location.circle`: a filled location arrow in a circle; the heading position flag, and sharing a location. */
     val LocationCircle: ImageVector by lazy {
         icon("ios.locationCircle") {
-            stroked(width = 1.5f) {
-                circle(12f, 12f, 9.2f)
-                moveTo(16.4f, 7.6f)
-                lineTo(7f, 11.4f)
-                lineTo(11.2f, 12.7f)
-                lineTo(12.5f, 16.9f)
+            stroked(width = 1.6f) { circle(12f, 12f, 9.2f) }
+            filled {
+                moveTo(17f, 7f)
+                lineTo(6.4f, 11.5f)
+                lineTo(11.2f, 12.8f)
+                lineTo(12.5f, 17.6f)
                 close()
             }
         }

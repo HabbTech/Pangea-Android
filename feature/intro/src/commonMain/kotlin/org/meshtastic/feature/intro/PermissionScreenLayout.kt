@@ -90,7 +90,10 @@ internal fun PermissionScreenLayout(
         // renders only after a denial, so the happy path pays nothing.
         PermissionNotice(status = status, deniedNoticeRes = deniedNoticeRes, blockedNoticeRes = blockedNoticeRes)
         header?.invoke()
-        features.forEach { feature -> FeatureRow(feature = feature) }
+        features.forEach { feature ->
+            FeatureRow(feature = feature)
+            feature.switch?.let { FeatureSwitchRow(it) }
+        }
         additionalContent?.invoke()
     }
 }

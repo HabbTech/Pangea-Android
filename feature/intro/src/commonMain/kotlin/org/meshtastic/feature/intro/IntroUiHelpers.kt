@@ -41,12 +41,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -69,6 +73,7 @@ import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.ios.brandSecondary
 import org.meshtastic.core.ui.ios.increasedContrast
 import org.meshtastic.core.ui.ios.iosLastLine
+import org.meshtastic.core.ui.ios.leadingSlack
 import org.meshtastic.core.ui.ios.title1Bold
 import org.meshtastic.core.ui.ios.title2Bold
 
@@ -123,7 +128,6 @@ internal fun IosSetupSheet(
                     onClick = onBack,
                     // The iPhone's back button sits 38 pt down its sheet, a little below the middle of this bar.
                     modifier = Modifier.align(Alignment.CenterStart).offset(y = 6.dp),
-                    iconSize = 25.dp,
                 )
             }
         } else {
@@ -225,44 +229,71 @@ internal fun IosSetupPage(
             modifier = Modifier.padding(top = spacing.aboveTitle),
         )
         if (description != null) {
-            // iOS links the word "settings" to the app's system settings page.
-            val settingsWord = stringResource(Res.string.pangea_settings_word)
-            val linkColor = c.link
-            val text =
-                remember(description, settingsWord, linkColor, onDescriptionLink, plainDescription) {
-                    buildAnnotatedString {
-                        // A grey explanation keeps a short last word with the one before; a bold one may break after
-                        // a hyphen ("BLE-" / "based"), as iOS breaks it.
-                        val shown =
-                            if (plainDescription) description.iosLastLine() else description.replace("-", "-\u200B")
-                        append(shown)
-                        val at = shown.lastIndexOf(settingsWord)
-                        if (onDescriptionLink != null && at >= 0) {
-                            addLink(
-                                LinkAnnotation.Clickable(
-                                    tag = "settings",
-                                    styles = TextLinkStyles(SpanStyle(color = linkColor)),
-                                ) {
-                                    onDescriptionLink()
-                                },
-                                at,
-                                at + settingsWord.length,
-                            )
-                        }
-                    }
-                }
-            Text(
-                text = text,
-                // iOS: `.body.bold()` on the permission pages.
-                style = if (plainDescription) Ios.type.body else Ios.type.bodyBold,
-                color = if (plainDescription) c.secondaryLabel else c.label,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = spacing.aboveDescription),
+            SetupExplanation(
+                description,
+                plainDescription,
+                onDescriptionLink,
+                Modifier.padding(top = spacing.aboveDescription),
             )
         }
         Spacer(Modifier.height(spacing.aboveContent))
         content()
     }
+}
+
+/**
+ * A setup page's explanation: grey body text ([plain]) on the pairing and name pages, bold on the permission pages,
+ * where iOS links the word "settings" to the app's system settings page ([onLink]).
+ */
+@Composable
+private fun SetupExplanation(
+    description: String,
+    plain: Boolean,
+    onLink: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val c = Ios.colors
+    val settingsWord = stringResource(Res.string.pangea_settings_word)
+    val linkColor = c.link
+    val text =
+        remember(description, settingsWord, linkColor, onLink, plain) {
+            buildAnnotatedString {
+                // A grey explanation keeps a short last word with the one before; a bold one may break after a
+                // hyphen ("BLE-" / "based"), as iOS breaks it.
+                val shown = if (plain) description.iosLastLine() else description.replace("-", "-\u200B")
+                append(shown)
+                val at = shown.lastIndexOf(settingsWord)
+                if (onLink != null && at >= 0) {
+                    addLink(
+                        LinkAnnotation.Clickable(
+                            tag = "settings",
+                            styles = TextLinkStyles(SpanStyle(color = linkColor)),
+                        ) {
+                            onLink()
+                        },
+                        at,
+                        at + settingsWord.length,
+                    )
+                }
+            }
+        }
+    var slack by remember { mutableIntStateOf(0) }
+    Text(
+        text = text,
+        // iOS: `.body.bold()` on the permission pages.
+        style = if (plain) Ios.type.body else Ios.type.bodyBold,
+        color = if (plain) c.secondaryLabel else c.label,
+        textAlign = TextAlign.Center,
+        onTextLayout = { slack = if (plain) 0 else it.leadingSlack() },
+        // iOS keeps a permission page's explanation in a leading-aligned stack with its rows: the lines are centred on
+        // each other, and the block starts at the page's margin (seen when no line fills the width, as on the
+        // Bluetooth page). Wrapped text here is as wide as the page, so it is moved over.
+        modifier =
+        modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { placeable.placeRelative(-slack, 0) }
+        },
+    )
 }
 
 // The iPhone's setup rows are `.foregroundColor(.primary)` over `.foregroundColor(.secondary)`, which in that app are

@@ -18,12 +18,23 @@ package org.meshtastic.feature.intro
 
 import androidx.lifecycle.ViewModel
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.repository.UiPrefs
 
 /** ViewModel for the app introduction flow. */
 @KoinViewModel
 class IntroViewModel(private val uiPrefs: UiPrefs) : ViewModel() {
+
+    /**
+     * "Enable Location Sharing" on the Phone Location page: whether a radio paired from now on sends the phone's
+     * location to the mesh. It can be changed for the paired radio later, in App Settings.
+     */
+    val shareLocation: StateFlow<Boolean> = uiPrefs.provideLocationByDefault
+
+    fun setShareLocation(share: Boolean) {
+        uiPrefs.setProvideLocationByDefault(share)
+    }
 
     /** Standard or Expert, picked on the page after Welcome. Either can be changed later in App Settings. */
     fun chooseExpertMode(expert: Boolean) {

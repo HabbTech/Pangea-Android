@@ -217,6 +217,7 @@ class MapLibreMapViewProvider(
                     underTabBar -> PaddingValues(top = topInset, bottom = LocalIosBottomInset.current + TOOLBAR_ROW)
                     else -> PaddingValues()
                 },
+                plainOrnaments = plain,
             )
 
             if (plain) {

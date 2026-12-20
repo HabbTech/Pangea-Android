@@ -72,6 +72,7 @@ import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuDivider
 import org.meshtastic.core.ui.ios.IosMenuItem
 import org.meshtastic.core.ui.ios.IosRadioChip
+import org.meshtastic.core.ui.ios.IosTopBarDrop
 import org.meshtastic.core.ui.ios.LocalIosBackdrop
 import org.meshtastic.core.ui.ios.LocalIosLargeTitleState
 import org.meshtastic.core.ui.ios.LocalIosRadioChip
@@ -140,7 +141,8 @@ fun MainAppBar(
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         IosBarLayout(
-            modifier = Modifier.fillMaxWidth().height(TOP_ROW_HEIGHT).padding(horizontal = 16.dp),
+            modifier =
+            Modifier.fillMaxWidth().height(TOP_ROW_HEIGHT).padding(top = IosTopBarDrop).padding(horizontal = 16.dp),
             leading = {
                 if (canNavigateUp) {
                     IosGlassIconButton(

@@ -1471,6 +1471,7 @@
     <string name="pangea_display_name">Your name</string>
     <string name="pangea_edit_profile">Edit</string>
     <string name="pangea_elev_gain">Elev. Gain</string>
+    <string name="pangea_enable_location_sharing">Enable Location Sharing</string>
     <string name="pangea_encrypted">Encrypted</string>
     <string name="pangea_encrypted_only">Encrypted</string>
     <string name="pangea_env_dew_point_now">The dew point is %1$s right now.</string>

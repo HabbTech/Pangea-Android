@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -206,7 +207,10 @@ fun IosGlassButton(
 private val DisabledFillLight = Color(0xFFE9E9EB)
 private val DisabledFillDark = Color(0xFF3A3A3C)
 
-/** A glass button showing [icon] in [tint] (the label colour by default). */
+/**
+ * A glass button showing [icon] in [tint] (the label colour by default). The iPhone's bar symbols are about 22 pt
+ * across (its back chevron 19 pt tall); these drawings leave a margin inside their box, hence the larger [iconSize].
+ */
 @Composable
 fun IosGlassIconButton(
     icon: ImageVector,
@@ -214,7 +218,7 @@ fun IosGlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = Ios.colors.label,
-    iconSize: Dp = 22.dp,
+    iconSize: Dp = 26.dp,
 ) {
     IosGlassButton(onClick = onClick, modifier = modifier, contentDescription = contentDescription) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
@@ -251,9 +255,12 @@ fun IosGlassTextButton(
 }
 
 /**
- * An iOS 26 switch, measured from the iPhone app: a 64×28 track, a 38×24 capsule thumb inset 2 dp, the tint when on.
- * Off, the track is light grey (mid grey in Dark Mode) and the thumb stays white. A switch that can't be used is the
- * same at half strength, which in Dark Mode is the dark track and grey thumb the iPhone shows.
+ * An iOS 26 switch, measured from the iPhone app: a 63×28 track, a 37×24 capsule thumb inset 2 dp, the tint when on.
+ * Off, the track is grey and the thumb stays white. A switch that can't be used is the same at half strength, which in
+ * Dark Mode is the dark track and grey thumb the iPhone shows.
+ *
+ * At the end of a row the iPhone's switch stands 14.3 pt from the card's edge, not the row's 16, so the track hangs
+ * [SwitchOverhang] over the end of the space this takes.
  */
 @Composable
 fun IosSwitch(
@@ -270,7 +277,7 @@ fun IosSwitch(
             } else if (c.isDark) {
                 Color(0xFF5A5A5E)
             } else {
-                Color(0xFFE2E2E3)
+                Color(0xFFC5C5C7)
             },
             label = "iosSwitchTrack",
         )
@@ -279,7 +286,11 @@ fun IosSwitch(
     Box(
         modifier =
         modifier
-            .size(width = 64.dp, height = 28.dp)
+            .layout { measurable, constraints ->
+                val track = measurable.measure(constraints)
+                layout(track.width - SwitchOverhang.roundToPx(), track.height) { track.placeRelative(0, 0) }
+            }
+            .size(width = 63.dp, height = 28.dp)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(CircleShape)
             .background(track)
@@ -300,13 +311,15 @@ fun IosSwitch(
     ) {
         Box(
             Modifier.offset(x = thumbX, y = 2.dp)
-                .size(width = 38.dp, height = 24.dp)
+                .size(width = 37.dp, height = 24.dp)
                 .shadow(3.dp, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
                 .clip(CircleShape)
                 .background(thumb),
         )
     }
 }
+
+private val SwitchOverhang = 1.7.dp
 
 /** The capsule search field (`.searchable`), like "Find in conversation". */
 @Composable

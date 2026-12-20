@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -108,6 +109,8 @@ internal fun EntryProviderScope<NavKey>.introGraph(
             val permissions = LocalIntroPermissions.current
             LocationScreen(
                 status = permissions.location.status,
+                shareLocation = viewModel.shareLocation.collectAsStateWithLifecycle().value,
+                onShareLocationChange = viewModel::setShareLocation,
                 onPrimaryAction =
                 rememberAskThenContinue(permissions.location) {
                     navigateToNext(
