@@ -55,11 +55,14 @@ import org.meshtastic.core.resources.pangea_import_route
 import org.meshtastic.core.resources.pangea_route_bad_file
 import org.meshtastic.core.resources.pangea_route_bad_file_message
 import org.meshtastic.core.resources.pangea_route_list
+import org.meshtastic.core.resources.pangea_routes_empty_body
+import org.meshtastic.core.resources.pangea_routes_empty_title
 import org.meshtastic.core.resources.unknown
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
+import org.meshtastic.core.ui.ios.IosContentUnavailable
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosPushedScreen
 import org.meshtastic.core.ui.ios.IosSwipeAction
@@ -146,6 +149,17 @@ private fun RouteList(
                     style = IosButtonStyle.Tinted,
                     large = true,
                     fullWidth = false,
+                )
+            }
+        }
+        if (routes.isEmpty()) {
+            // The iPhone app says what goes here in place of an empty list (`ContentUnavailableView`).
+            item(key = "empty") {
+                IosContentUnavailable(
+                    icon = IosIcons.CurvePath,
+                    title = stringResource(Res.string.pangea_routes_empty_title),
+                    description = stringResource(Res.string.pangea_routes_empty_body),
+                    modifier = Modifier.padding(vertical = 48.dp),
                 )
             }
         }

@@ -3018,6 +3018,47 @@ object IosIcons {
         }
     }
 
+    /** `antenna.radiowaves.left.and.right.slash`: no radio connected. */
+    val RadiowavesSlash: ImageVector by lazy {
+        icon("ios.radiowavesSlash") {
+            filled { circle(12f, 12f, 1.8f) }
+            stroked(width = 1.6f) {
+                moveTo(8.75f, 8.75f)
+                arcTo(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 8.75f, y1 = 15.25f)
+                moveTo(6.2f, 6.2f)
+                arcTo(8.2f, 8.2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 6.2f, y1 = 17.8f)
+                moveTo(15.25f, 8.75f)
+                arcTo(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15.25f, y1 = 15.25f)
+                moveTo(17.8f, 6.2f)
+                arcTo(8.2f, 8.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 17.8f, y1 = 17.8f)
+            }
+            stroked(width = 1.7f) {
+                moveTo(4.6f, 3.4f)
+                lineTo(19.4f, 20.6f)
+            }
+        }
+    }
+
+    /** `wifi.exclamationmark`: the phone couldn't reach a server. */
+    val WifiExclamation: ImageVector by lazy {
+        icon("ios.wifiExclamation") {
+            stroked(width = 1.8f) {
+                moveTo(7.3f, 15.7f)
+                arcTo(4.3f, 4.3f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 13.4f, y1 = 15.7f)
+                moveTo(4.3f, 12.6f)
+                arcTo(8.6f, 8.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16.1f, y1 = 12.4f)
+                moveTo(1.3f, 9.5f)
+                arcTo(12.9f, 12.9f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19.4f, y1 = 9.4f)
+                moveTo(20.6f, 12f)
+                lineTo(20.6f, 16.2f)
+            }
+            filled {
+                circle(10.35f, 18.8f, 1.45f)
+                circle(20.6f, 19.2f, 1.1f)
+            }
+        }
+    }
+
     private fun icon(name: String, size: Float = 24f, viewport: Float = 24f, block: ImageVector.Builder.() -> Unit) =
         ImageVector.Builder(name, size.dp, size.dp, viewport, viewport).apply(block).build()
 

@@ -1498,7 +1498,14 @@
     <string name="pangea_find_contact">Find a contact</string>
     <string name="pangea_find_in_conversation">Find in conversation</string>
     <string name="pangea_find_node">Find a node</string>
+    <string name="pangea_firmware_check_failed_body">Pangea couldn't reach the update server. Check your internet connection and try again.</string>
+    <string name="pangea_firmware_check_failed_title">Can't Check for Updates</string>
+    <string name="pangea_firmware_checking">Checking your radio…</string>
+    <string name="pangea_firmware_connect_body">Turn on your radio and keep it close to your phone. Firmware updates show here once it connects.</string>
+    <string name="pangea_firmware_connect_title">Connect Your Radio</string>
     <string name="pangea_firmware_reconnect">Please reconnect to your device to load firmware information.</string>
+    <string name="pangea_firmware_unknown_model_body">Pangea doesn't have firmware updates for this radio's model.</string>
+    <string name="pangea_firmware_unknown_model_title">Radio Model Not Recognized</string>
     <string name="pangea_firmware_updates">Firmware Updates</string>
     <string name="pangea_firmware_version">Firmware Version</string>
     <string name="pangea_forget_radio">Forget This Radio</string>
@@ -1546,6 +1553,7 @@
     <string name="pangea_help_local_mesh_discovery">Local Mesh Discovery</string>
     <string name="pangea_help_logs_storage">Logs &amp; File Storage</string>
     <string name="pangea_help_map">Map &amp; Waypoints</string>
+    <string name="pangea_help_map_standard">Map</string>
     <string name="pangea_help_messaging">Messaging</string>
     <string name="pangea_help_mqtt">MQTT</string>
     <string name="pangea_help_nodes">Nodes</string>
@@ -1640,6 +1648,8 @@
     <string name="pangea_no_public_key">No Public Key</string>
     <string name="pangea_no_public_key_text">This node has not shared a public key, so direct messages to it cannot be sent. Exchange User Info asks for one.</string>
     <string name="pangea_no_radio_paired">No radio paired</string>
+    <string name="pangea_no_results_for">No Results for “%1$s”</string>
+    <string name="pangea_no_results_hint">Check the spelling or try a new search.</string>
     <string name="pangea_node_filters">Node Filters</string>
     <string name="pangea_node_section">Node</string>
     <string name="pangea_nodes_count">Nodes (%1$d)</string>
@@ -1748,6 +1758,8 @@
     <string name="pangea_route_start">Start</string>
     <string name="pangea_route_unknown_time">Unknown Time</string>
     <string name="pangea_routes">Routes</string>
+    <string name="pangea_routes_empty_body">Record one with Route Recorder, or import a CSV file with Latitude and Longitude columns.</string>
+    <string name="pangea_routes_empty_title">No Routes Yet</string>
     <string name="pangea_save_contact">Save to Contacts</string>
     <string name="pangea_save_to_radio_failed">Couldn't save to your radio. Make sure it's still on and nearby, then try again.</string>
     <string name="pangea_saving_to_radio">Saving to your radio…</string>
@@ -1824,6 +1836,7 @@
     <string name="pangea_tools">Tools</string>
     <string name="pangea_trace_route">Trace Route</string>
     <string name="pangea_trace_route_log">Trace Route Log</string>
+    <string name="pangea_try_again">Try Again</string>
     <string name="pangea_udp_broadcast">UDP Broadcast</string>
     <string name="pangea_unmonitored">Unmonitored</string>
     <string name="pangea_unpin">Unpin</string>

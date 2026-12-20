@@ -376,7 +376,11 @@ class FirmwareUpdateViewModel(
         val recovery = firmwareRecoveryDataSource.pending.first()?.takeIf { bluetoothRepository.isSupported }
         if (recovery == null) {
             clearDeviceMetadata()
-            _state.value = FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_no_device))
+            _state.value =
+                FirmwareUpdateState.Error(
+                    UiText.Resource(Res.string.firmware_update_no_device),
+                    FirmwareUpdateState.Error.Reason.NO_RADIO,
+                )
             return
         }
         pendingRecovery = recovery
@@ -386,6 +390,7 @@ class FirmwareUpdateViewModel(
                 _state.value =
                     FirmwareUpdateState.Error(
                         UiText.Resource(Res.string.firmware_update_unknown_hardware, recovery.hwModel),
+                        FirmwareUpdateState.Error.Reason.UNKNOWN_MODEL,
                     )
                 null
             } ?: return
@@ -1276,12 +1281,19 @@ class FirmwareUpdateViewModel(
             deviceHardwareRepository.getDeviceHardwareByModel(hwModelInt, target).getOrElse {
                 clearDeviceMetadata()
                 _state.value =
-                    FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_unknown_hardware, hwModelInt))
+                    FirmwareUpdateState.Error(
+                        UiText.Resource(Res.string.firmware_update_unknown_hardware, hwModelInt),
+                        FirmwareUpdateState.Error.Reason.UNKNOWN_MODEL,
+                    )
                 null
             }
         } else {
             clearDeviceMetadata()
-            _state.value = FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_node_info_missing))
+            _state.value =
+                FirmwareUpdateState.Error(
+                    UiText.Resource(Res.string.firmware_update_node_info_missing),
+                    FirmwareUpdateState.Error.Reason.RADIO_NOT_READ,
+                )
             null
         }
     }

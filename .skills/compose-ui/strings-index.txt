@@ -1462,7 +1462,14 @@ pangea_file_storage
 pangea_find_contact
 pangea_find_in_conversation
 pangea_find_node
+pangea_firmware_check_failed_body
+pangea_firmware_check_failed_title
+pangea_firmware_checking
+pangea_firmware_connect_body
+pangea_firmware_connect_title
 pangea_firmware_reconnect
+pangea_firmware_unknown_model_body
+pangea_firmware_unknown_model_title
 pangea_firmware_updates
 pangea_firmware_version
 pangea_forget_radio
@@ -1510,6 +1517,7 @@ pangea_help_limits
 pangea_help_local_mesh_discovery
 pangea_help_logs_storage
 pangea_help_map
+pangea_help_map_standard
 pangea_help_messaging
 pangea_help_mqtt
 pangea_help_nodes
@@ -1604,6 +1612,8 @@ pangea_no_chats_yet
 pangea_no_public_key
 pangea_no_public_key_text
 pangea_no_radio_paired
+pangea_no_results_for
+pangea_no_results_hint
 pangea_node_filters
 pangea_node_section
 pangea_nodes_count
@@ -1712,6 +1722,8 @@ pangea_route_show_on_map
 pangea_route_start
 pangea_route_unknown_time
 pangea_routes
+pangea_routes_empty_body
+pangea_routes_empty_title
 pangea_save_contact
 pangea_save_to_radio_failed
 pangea_saving_to_radio
@@ -1788,6 +1800,7 @@ pangea_timing_overrides
 pangea_tools
 pangea_trace_route
 pangea_trace_route_log
+pangea_try_again
 pangea_udp_broadcast
 pangea_unmonitored
 pangea_unpin

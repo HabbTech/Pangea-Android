@@ -46,6 +46,7 @@ import org.meshtastic.core.resources.pangea_help_limits
 import org.meshtastic.core.resources.pangea_help_local_mesh_discovery
 import org.meshtastic.core.resources.pangea_help_logs_storage
 import org.meshtastic.core.resources.pangea_help_map
+import org.meshtastic.core.resources.pangea_help_map_standard
 import org.meshtastic.core.resources.pangea_help_messaging
 import org.meshtastic.core.resources.pangea_help_mqtt
 import org.meshtastic.core.resources.pangea_help_nodes
@@ -60,8 +61,11 @@ import org.meshtastic.core.resources.pangea_help_telemetry
 import org.meshtastic.core.resources.pangea_help_troubleshooting
 import org.meshtastic.core.resources.pangea_help_units_locale
 import org.meshtastic.core.resources.pangea_help_whats_new
+import org.meshtastic.core.resources.pangea_no_results_for
+import org.meshtastic.core.resources.pangea_no_results_hint
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosAccessory
+import org.meshtastic.core.ui.ios.IosContentUnavailable
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosPushedScreen
@@ -69,8 +73,24 @@ import org.meshtastic.core.ui.ios.IosRow
 import org.meshtastic.core.ui.ios.IosSearchField
 import org.meshtastic.core.ui.ios.IosSection
 
-/** A guide in Pangea's documentation repository, with the symbol the iPhone app gives it. */
-private data class HelpGuide(val path: String, val title: StringResource, val icon: () -> ImageVector)
+/**
+ * A guide in Pangea's documentation repository, with the symbol the iPhone app gives it. [keywords] are the words
+ * someone might search for that the title doesn't hold; the iPhone app keeps them in English too.
+ */
+internal data class HelpGuide(
+    val path: String,
+    val title: StringResource,
+    val keywords: List<String> = emptyList(),
+    val icon: () -> ImageVector,
+)
+
+/** Whether [guide], under its shown [title], answers the search [query]: by title or by one of its keywords. */
+internal fun helpGuideMatches(guide: HelpGuide, title: String, query: String): Boolean {
+    val wanted = query.trim()
+    return wanted.isEmpty() ||
+        title.contains(wanted, ignoreCase = true) ||
+        guide.keywords.any { it.contains(wanted, ignoreCase = true) }
+}
 
 /** Pangea's guides, as Pangea-Apple PangeaHelp lists them. */
 object PangeaHelp {
@@ -80,40 +100,191 @@ object PangeaHelp {
     fun page(path: String): String = "$REPOSITORY/blob/main/$path"
 }
 
-private val standardGuides =
+internal val standardGuides =
     listOf(
-        HelpGuide("docs/getting-started.md", Res.string.pangea_help_getting_started) { IosIcons.Flag },
-        HelpGuide("docs/messaging.md", Res.string.pangea_help_messaging) { IosIcons.BubblesTwo },
-        HelpGuide("docs/contacts-and-profiles.md", Res.string.pangea_help_contacts_profiles) {
+        HelpGuide(
+            "docs/getting-started.md",
+            Res.string.pangea_help_getting_started,
+            listOf("install", "pair", "pairing", "setup", "radio", "bluetooth", "profile", "region"),
+        ) {
+            IosIcons.Flag
+        },
+        HelpGuide(
+            "docs/messaging.md",
+            Res.string.pangea_help_messaging,
+            listOf(
+                "message",
+                "chat",
+                "code",
+                "group",
+                "everyone nearby",
+                "mention",
+                "delivered",
+                "try again",
+                "retry",
+                "reply",
+                "reaction",
+            ),
+        ) {
+            IosIcons.BubblesTwo
+        },
+        HelpGuide(
+            "docs/map.md",
+            Res.string.pangea_help_map_standard,
+            listOf("map", "location", "where", "gps", "nearby radios"),
+        ) {
+            IosIcons.MapOutline
+        },
+        HelpGuide(
+            "docs/contacts-and-profiles.md",
+            Res.string.pangea_help_contacts_profiles,
+            listOf("contact", "profile", "photo", "emoji", "nickname", "name"),
+        ) {
             IosIcons.PersonCropCircle
         },
-        HelpGuide("docs/privacy-and-security.md", Res.string.pangea_help_privacy_security) { IosIcons.LockOutline },
-        HelpGuide("docs/settings.md", Res.string.pangea_help_settings) { IosIcons.Gear },
-        HelpGuide("docs/supported-hardware.md", Res.string.pangea_help_supported_hardware) { IosIcons.Antenna },
-        HelpGuide("docs/limits.md", Res.string.pangea_help_limits) { IosIcons.Dial },
-        HelpGuide("docs/troubleshooting.md", Res.string.pangea_help_troubleshooting) { IosIcons.WrenchScrewdriver },
-        HelpGuide("docs/faq.md", Res.string.pangea_help_faq) { IosIcons.QuestionCircle },
-        HelpGuide("docs/glossary.md", Res.string.pangea_help_glossary) { IosIcons.DocText },
+        HelpGuide(
+            "docs/privacy-and-security.md",
+            Res.string.pangea_help_privacy_security,
+            listOf("encryption", "encrypted", "private", "public", "key", "security"),
+        ) {
+            IosIcons.LockOutline
+        },
+        HelpGuide(
+            "docs/settings.md",
+            Res.string.pangea_help_settings,
+            listOf("settings", "expert", "battery", "power", "appearance", "dark mode", "clear app data"),
+        ) {
+            IosIcons.Gear
+        },
+        HelpGuide(
+            "docs/supported-hardware.md",
+            Res.string.pangea_help_supported_hardware,
+            listOf("hardware", "radio", "device", "firmware", "region", "buy"),
+        ) {
+            IosIcons.Antenna
+        },
+        HelpGuide(
+            "docs/limits.md",
+            Res.string.pangea_help_limits,
+            listOf("limit", "length", "size", "characters", "groups", "photo"),
+        ) {
+            IosIcons.Dial
+        },
+        HelpGuide(
+            "docs/troubleshooting.md",
+            Res.string.pangea_help_troubleshooting,
+            listOf("problem", "not delivered", "won't connect", "pairing", "missing", "help"),
+        ) {
+            IosIcons.WrenchScrewdriver
+        },
+        HelpGuide("docs/faq.md", Res.string.pangea_help_faq, listOf("question", "faq", "range", "cost", "internet")) {
+            IosIcons.QuestionCircle
+        },
+        HelpGuide(
+            "docs/glossary.md",
+            Res.string.pangea_help_glossary,
+            listOf("lora", "mesh", "hop", "hops", "channel", "node", "terms"),
+        ) {
+            IosIcons.DocText
+        },
     )
 
-private val expertGuides =
+internal val expertGuides =
     listOf(
-        HelpGuide("docs/expert/connecting-radios.md", Res.string.pangea_help_connecting_radios) { IosIcons.Antenna },
-        HelpGuide("docs/expert/nodes.md", Res.string.pangea_help_nodes) { IosIcons.PointsConnected },
-        HelpGuide("docs/expert/map.md", Res.string.pangea_help_map) { IosIcons.MapOutline },
-        HelpGuide("docs/expert/signal-meter.md", Res.string.pangea_help_signal_meter) { IosIcons.CellularBars },
-        HelpGuide("docs/expert/telemetry.md", Res.string.pangea_help_telemetry) { IosIcons.ChartLine },
-        HelpGuide("docs/expert/local-mesh-discovery.md", Res.string.pangea_help_local_mesh_discovery) {
+        HelpGuide(
+            "docs/expert/connecting-radios.md",
+            Res.string.pangea_help_connecting_radios,
+            listOf("connect", "bluetooth", "ble", "wifi", "tcp", "usb", "serial", "switch radio", "pairing"),
+        ) {
+            IosIcons.Antenna
+        },
+        HelpGuide(
+            "docs/expert/nodes.md",
+            Res.string.pangea_help_nodes,
+            listOf("node", "nodes", "trace route", "traceroute", "favorite", "ignore", "role", "hops"),
+        ) {
+            IosIcons.PointsConnected
+        },
+        HelpGuide(
+            "docs/expert/map.md",
+            Res.string.pangea_help_map,
+            listOf("map", "waypoint", "offline map", "geofence", "overlay", "geojson", "coverage", "site planner"),
+        ) {
+            IosIcons.MapOutline
+        },
+        HelpGuide(
+            "docs/expert/signal-meter.md",
+            Res.string.pangea_help_signal_meter,
+            listOf("signal", "snr", "rssi", "bars", "strength"),
+        ) {
+            IosIcons.CellularBars
+        },
+        HelpGuide(
+            "docs/expert/telemetry.md",
+            Res.string.pangea_help_telemetry,
+            listOf(
+                "telemetry",
+                "sensor",
+                "battery",
+                "environment",
+                "air quality",
+                "power",
+                "detection sensor",
+                "metrics",
+            ),
+        ) {
+            IosIcons.ChartLine
+        },
+        HelpGuide(
+            "docs/expert/local-mesh-discovery.md",
+            Res.string.pangea_help_local_mesh_discovery,
+            listOf("discovery", "scan", "preset", "modem", "frequency", "slot"),
+        ) {
             IosIcons.RadiowavesLeftRight
         },
-        HelpGuide("docs/expert/firmware-updates.md", Res.string.pangea_help_firmware_updates) {
+        HelpGuide(
+            "docs/expert/firmware-updates.md",
+            Res.string.pangea_help_firmware_updates,
+            listOf("firmware", "update", "bootloader", "dfu", "uf2", "flash", "erase"),
+        ) {
             IosIcons.ArrowsUpDownSquare
         },
-        HelpGuide("docs/expert/mqtt.md", Res.string.pangea_help_mqtt) { IosIcons.DotRadiowavesUpForward },
-        HelpGuide("docs/expert/tak.md", Res.string.pangea_help_tak) { IosIcons.Target },
-        HelpGuide("docs/expert/apple-watch.md", Res.string.pangea_help_apple_watch) { IosIcons.Clock },
-        HelpGuide("docs/expert/units-and-locale.md", Res.string.pangea_help_units_locale) { IosIcons.Measurement },
-        HelpGuide("docs/expert/logs-and-storage.md", Res.string.pangea_help_logs_storage) { IosIcons.Scroll },
+        HelpGuide(
+            "docs/expert/mqtt.md",
+            Res.string.pangea_help_mqtt,
+            listOf("mqtt", "internet", "server", "broker", "gateway", "uplink", "downlink"),
+        ) {
+            IosIcons.DotRadiowavesUpForward
+        },
+        HelpGuide(
+            "docs/expert/tak.md",
+            Res.string.pangea_help_tak,
+            listOf("tak", "atak", "itak", "cot", "cursor on target"),
+        ) {
+            IosIcons.Target
+        },
+        HelpGuide(
+            "docs/expert/apple-watch.md",
+            Res.string.pangea_help_apple_watch,
+            listOf("watch", "foxhunt", "compass", "direction"),
+        ) {
+            IosIcons.Clock
+        },
+        HelpGuide(
+            "docs/expert/units-and-locale.md",
+            Res.string.pangea_help_units_locale,
+            listOf("units", "metric", "imperial", "temperature", "distance", "language", "locale"),
+        ) {
+            IosIcons.Measurement
+        },
+        HelpGuide(
+            "docs/expert/logs-and-storage.md",
+            Res.string.pangea_help_logs_storage,
+            listOf("logs", "debug", "export", "csv", "packet stream") +
+                listOf("file storage", "app files", "database", "report"),
+        ) {
+            IosIcons.Scroll
+        },
     )
 
 /**
@@ -126,7 +297,7 @@ fun PangeaHelpScreen(expertMode: Boolean, onBack: () -> Unit, modifier: Modifier
     val uriHandler = LocalUriHandler.current
     var query by rememberSaveable { mutableStateOf("") }
     val guideTitles = (standardGuides + expertGuides).associate { it.path to stringResource(it.title) }
-    fun matches(guide: HelpGuide) = query.isBlank() || guideTitles[guide.path].orEmpty().contains(query, true)
+    fun matches(guide: HelpGuide) = helpGuideMatches(guide, guideTitles[guide.path].orEmpty(), query)
     val standard = standardGuides.filter(::matches)
     val expert = if (expertMode) expertGuides.filter(::matches) else emptyList()
 
@@ -165,6 +336,17 @@ fun PangeaHelpScreen(expertMode: Boolean, onBack: () -> Unit, modifier: Modifier
                         }
                     }
                 }
+            }
+        }
+        if (standard.isEmpty() && expert.isEmpty()) {
+            // `ContentUnavailableView.search(text:)`.
+            item(key = "none") {
+                IosContentUnavailable(
+                    icon = IosIcons.Search,
+                    title = stringResource(Res.string.pangea_no_results_for, query.trim()),
+                    description = stringResource(Res.string.pangea_no_results_hint),
+                    modifier = Modifier.padding(top = 96.dp),
+                )
             }
         }
         if (query.isBlank()) {

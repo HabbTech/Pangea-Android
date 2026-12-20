@@ -79,8 +79,25 @@ sealed interface FirmwareUpdateState {
     /** The device did not reconnect within the expected timeout after flashing. */
     data object VerificationFailed : FirmwareUpdateState
 
-    /** An error occurred at any stage of the update pipeline. */
-    data class Error(val error: UiText) : FirmwareUpdateState
+    /**
+     * An error occurred at any stage of the update pipeline. [reason] says which of the page's plain-words empty states
+     * it is, when the error is why there is nothing to update yet.
+     */
+    data class Error(val error: UiText, val reason: Reason = Reason.OTHER) : FirmwareUpdateState {
+        enum class Reason {
+            /** No radio is connected and no interrupted update is waiting. */
+            NO_RADIO,
+
+            /** The radio is connected but hasn't yet said what model it is. */
+            RADIO_NOT_READ,
+
+            /** The radio's model isn't one firmware is published for. */
+            UNKNOWN_MODEL,
+
+            /** Anything else: a failed download, a failed write, the check itself failing. */
+            OTHER,
+        }
+    }
 
     /**
      * The firmware update completed and the device reconnected successfully.

@@ -134,8 +134,15 @@ import org.meshtastic.core.resources.img_chirpy
 import org.meshtastic.core.resources.img_hw_unknown
 import org.meshtastic.core.resources.learn_more
 import org.meshtastic.core.resources.okay
-import org.meshtastic.core.resources.pangea_firmware_reconnect
+import org.meshtastic.core.resources.pangea_firmware_check_failed_body
+import org.meshtastic.core.resources.pangea_firmware_check_failed_title
+import org.meshtastic.core.resources.pangea_firmware_checking
+import org.meshtastic.core.resources.pangea_firmware_connect_body
+import org.meshtastic.core.resources.pangea_firmware_connect_title
+import org.meshtastic.core.resources.pangea_firmware_unknown_model_body
+import org.meshtastic.core.resources.pangea_firmware_unknown_model_title
 import org.meshtastic.core.resources.pangea_firmware_updates
+import org.meshtastic.core.resources.pangea_try_again
 import org.meshtastic.core.resources.retry
 import org.meshtastic.core.resources.save
 import org.meshtastic.core.ui.component.MeshtasticDialog
@@ -339,7 +346,8 @@ private fun FirmwareUpdateScaffold(
     ) {
         if (unavailable) {
             FirmwareUnavailableCard(
-                onRetry = (state as? FirmwareUpdateState.Error)?.let { actions.onRetry },
+                reason = firmwareUnavailableReason(state),
+                onRetry = actions.onRetry,
                 modifier = Modifier.padding(horizontal = IosInset).padding(top = 37.dp),
             )
             return@IosPushedColumnScreen
@@ -380,12 +388,40 @@ private fun FirmwareUpdateScaffold(
     }
 }
 
+/** Why the Firmware Updates page has nothing to show yet, as the iPhone app tells them apart (`Firmware.swift`). */
+internal enum class FirmwareUnavailable {
+    /** No radio connected. */
+    NO_RADIO,
+
+    /** The check is running, or the radio hasn't yet said what model it is. */
+    CHECKING,
+
+    /** The check itself failed, which on a phone nearly always means no internet. */
+    CHECK_FAILED,
+
+    /** The radio's model isn't one firmware is published for. */
+    UNKNOWN_MODEL,
+}
+
+internal fun firmwareUnavailableReason(state: FirmwareUpdateState): FirmwareUnavailable = when (state) {
+    is FirmwareUpdateState.Error ->
+        when (state.reason) {
+            FirmwareUpdateState.Error.Reason.NO_RADIO -> FirmwareUnavailable.NO_RADIO
+            FirmwareUpdateState.Error.Reason.RADIO_NOT_READ -> FirmwareUnavailable.CHECKING
+            FirmwareUpdateState.Error.Reason.UNKNOWN_MODEL -> FirmwareUnavailable.UNKNOWN_MODEL
+            FirmwareUpdateState.Error.Reason.OTHER -> FirmwareUnavailable.CHECK_FAILED
+        }
+
+    else -> FirmwareUnavailable.CHECKING
+}
+
 /**
- * iOS's empty Firmware Updates page (`ContentUnavailableView`): the refresh symbol, the title and "Please reconnect…"
- * in a card. A check that failed adds [onRetry], which iOS doesn't need because it retries on reconnecting.
+ * iOS's empty Firmware Updates page, in a card: what is missing and what to do about it, in plain words
+ * (`ContentUnavailableView` in `Firmware.swift`). Only a failed check offers [onRetry]; the others resolve by
+ * themselves once the radio connects or answers.
  */
 @Composable
-private fun FirmwareUnavailableCard(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun FirmwareUnavailableCard(reason: FirmwareUnavailable, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val c = Ios.colors
     Column(
         modifier
@@ -395,29 +431,58 @@ private fun FirmwareUnavailableCard(onRetry: (() -> Unit)?, modifier: Modifier =
             .padding(start = 24.dp, end = 24.dp, top = 34.dp, bottom = 44.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            IosIcons.ArrowsCirclepath,
-            contentDescription = null,
-            tint = c.secondaryLabel,
-            modifier = Modifier.size(60.dp),
-        )
+        if (reason == FirmwareUnavailable.CHECKING) {
+            IosActivityIndicator(color = c.secondaryLabel, size = 28.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(Res.string.pangea_firmware_checking),
+                style = Ios.type.body,
+                color = c.secondaryLabel,
+                textAlign = TextAlign.Center,
+            )
+            return@Column
+        }
+        val (icon, title, body) =
+            when (reason) {
+                FirmwareUnavailable.NO_RADIO ->
+                    Triple(
+                        IosIcons.RadiowavesSlash,
+                        Res.string.pangea_firmware_connect_title,
+                        Res.string.pangea_firmware_connect_body,
+                    )
+
+                FirmwareUnavailable.UNKNOWN_MODEL ->
+                    Triple(
+                        IosIcons.QuestionCircle,
+                        Res.string.pangea_firmware_unknown_model_title,
+                        Res.string.pangea_firmware_unknown_model_body,
+                    )
+
+                else ->
+                    Triple(
+                        IosIcons.WifiExclamation,
+                        Res.string.pangea_firmware_check_failed_title,
+                        Res.string.pangea_firmware_check_failed_body,
+                    )
+            }
+        Icon(icon, contentDescription = null, tint = c.secondaryLabel, modifier = Modifier.size(60.dp))
         Spacer(Modifier.height(14.dp))
         Text(
-            stringResource(Res.string.pangea_firmware_updates),
+            stringResource(title),
             style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
             color = c.label,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(Res.string.pangea_firmware_reconnect),
-            style = Ios.type.body,
-            color = c.secondaryLabel,
-            textAlign = TextAlign.Center,
-        )
-        if (onRetry != null) {
+        Text(stringResource(body), style = Ios.type.body, color = c.secondaryLabel, textAlign = TextAlign.Center)
+        if (reason == FirmwareUnavailable.CHECK_FAILED) {
             Spacer(Modifier.height(16.dp))
-            IosButton(text = stringResource(Res.string.retry), onClick = onRetry, style = IosButtonStyle.Tinted)
+            IosButton(
+                text = stringResource(Res.string.pangea_try_again),
+                onClick = onRetry,
+                style = IosButtonStyle.Tinted,
+                fullWidth = false,
+            )
         }
     }
 }
