@@ -19,6 +19,7 @@
 package org.meshtastic.feature.messaging.pangea
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,7 @@ import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosSearchField
 import org.meshtastic.core.ui.ios.IosTopBar
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.ios.iosScrollEdge
 
 /**
  * The top of a chat, as on the Pangea iPhone app: the back button, the chat's avatar and name in the middle (tap for
@@ -67,63 +69,74 @@ internal fun IosChatHeader(
     menu: (@Composable () -> Unit)? = null,
 ) {
     val c = Ios.colors
-    Column(modifier) {
-        IosTopBar(
-            title = title,
-            showTitle = true,
-            background = c.background,
-            titleContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = if (onTitleClick != null) Modifier.iosPressable(onClick = onTitleClick) else Modifier,
-                ) {
-                    if (channelNumber != null) {
-                        ChannelNumberAvatar(channelNumber, size = avatarSize, brighten = false)
-                    } else {
-                        IosChatAvatar(
-                            contactKey = contactKey,
-                            shortName = shortName,
-                            longName = title,
-                            nodeColor = nodeColor,
-                            size = avatarSize,
+    Box(modifier) {
+        // The iPhone blurs and fades the messages passing under the whole header, the search field included, not just
+        // under the bar: a bubble behind the field shows as a smudge, and behind the title not at all.
+        Box(Modifier.matchParentSize().iosScrollEdge(c.background))
+        Column {
+            IosTopBar(
+                title = title,
+                showTitle = true,
+                background = c.background,
+                scrollEdge = false,
+                titleContent = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier =
+                        if (onTitleClick != null) {
+                            Modifier.iosPressable(onClick = onTitleClick)
+                        } else {
+                            Modifier
+                        },
+                    ) {
+                        if (channelNumber != null) {
+                            ChannelNumberAvatar(channelNumber, size = avatarSize, brighten = false)
+                        } else {
+                            IosChatAvatar(
+                                contactKey = contactKey,
+                                shortName = shortName,
+                                longName = title,
+                                nodeColor = nodeColor,
+                                size = avatarSize,
+                            )
+                        }
+                        Text(
+                            title,
+                            style = Ios.type.headline,
+                            color = c.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(
-                        title,
-                        style = Ios.type.headline,
-                        color = c.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            leading = {
-                IosGlassIconButton(
-                    IosIcons.ChevronLeft,
-                    contentDescription = stringResource(Res.string.navigate_back),
-                    onClick = onBack,
-                )
-            },
-            trailing = {
-                if (bellOn != null) {
+                },
+                leading = {
                     IosGlassIconButton(
-                        icon = if (bellOn) IosIcons.Bell else IosIcons.BellSlash,
-                        contentDescription = stringResource(Res.string.pangea_everyone_bell),
-                        onClick = onToggleBell,
-                        tint = c.tint,
+                        IosIcons.ChevronLeft,
+                        contentDescription = stringResource(Res.string.navigate_back),
+                        onClick = onBack,
                     )
-                }
-            },
-        )
-        // Android's extra thread options ride at the end of the search capsule, leaving the bar as iOS has it.
-        IosSearchField(
-            value = searchQuery,
-            onValueChange = onSearchChange,
-            placeholder = stringResource(Res.string.pangea_find_in_conversation),
-            // The iPhone's field stands 7 pt under the bar; the room the header takes stays the same.
-            modifier = Modifier.padding(start = IosInset, end = IosInset, top = 7.dp, bottom = 1.dp),
-            trailing = menu,
-        )
+                },
+                trailing = {
+                    if (bellOn != null) {
+                        IosGlassIconButton(
+                            icon = if (bellOn) IosIcons.Bell else IosIcons.BellSlash,
+                            contentDescription = stringResource(Res.string.pangea_everyone_bell),
+                            onClick = onToggleBell,
+                            tint = c.tint,
+                        )
+                    }
+                },
+            )
+            // Android's extra thread options ride at the end of the search capsule, leaving the bar as iOS has it.
+            IosSearchField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                placeholder = stringResource(Res.string.pangea_find_in_conversation),
+                // The iPhone's field stands 7 pt under the bar; the room the header takes stays the same.
+                modifier = Modifier.padding(start = IosInset, end = IosInset, top = 7.dp, bottom = 1.dp),
+                trailing = menu,
+            )
+        }
     }
 }

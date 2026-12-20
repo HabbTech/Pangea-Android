@@ -306,13 +306,15 @@ fun IosTopBar(
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     showRadioChip: Boolean = true,
+    // False where the bar is the top of a taller header that draws the scroll edge behind all of itself (a chat's).
+    scrollEdge: Boolean = true,
 ) {
     val titleAlpha by animateFloatAsState(if (showTitle) 1f else 0f, label = "iosInlineTitle")
     val chip = LocalIosRadioChip.current?.takeIf { showRadioChip }
     Box(modifier.fillMaxWidth()) {
         // iOS 26's scroll edge: what scrolls under the bar blurs and fades toward the top. It is a layer of its own
         // behind the buttons, so their shadows can fall past the bar's lower edge.
-        Box(Modifier.matchParentSize().iosScrollEdge(background))
+        if (scrollEdge) Box(Modifier.matchParentSize().iosScrollEdge(background))
         IosBarLayout(
             modifier =
             Modifier.fillMaxWidth()

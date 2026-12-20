@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -67,6 +68,9 @@ internal fun FeatureSwitchRow(switch: FeatureSwitch, modifier: Modifier = Modifi
             verticalAlignment = Alignment.CenterVertically,
             modifier =
             Modifier.padding(start = SwitchLeading)
+                // iOS's `.fixedSize()`: the row keeps its natural width on a narrow phone, where the room left is
+                // less than that width but more than the width it is drawn at.
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
                 .scale(SWITCH_SCALE)
                 .toggleable(
                     value = switch.checked,
