@@ -23,13 +23,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,15 +53,20 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.navigate_back
 import org.meshtastic.core.resources.pangea_settings_word
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosColors
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
+import org.meshtastic.core.ui.ios.PangeaEmberHighContrast
+import org.meshtastic.core.ui.ios.PangeaFossilLightHighContrast
+import org.meshtastic.core.ui.ios.iosLastLine
 
 /** The grey behind a light-mode iOS sheet. */
 private val SheetBackdrop = Color(0xFFCFCFD4)
@@ -95,7 +104,7 @@ internal fun IosSetupSheet(
                 .fillMaxSize()
                 .background(behind)
                 .statusBarsPadding()
-                .padding(top = 10.dp)
+                .padding(top = 12.dp)
                 .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
                 .background(sheet)
                 .imePadding()
@@ -108,7 +117,9 @@ internal fun IosSetupSheet(
                     IosIcons.ChevronLeft,
                     contentDescription = stringResource(Res.string.navigate_back),
                     onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    // The iPhone's back button sits 38 pt down its sheet, a little below the middle of this bar.
+                    modifier = Modifier.align(Alignment.CenterStart).offset(y = 6.dp),
+                    iconSize = 25.dp,
                 )
             }
         } else {
@@ -126,6 +137,37 @@ internal fun IosSetupSheet(
         bottom()
     }
 }
+
+/**
+ * The gaps down a setup page: above its title, between the title and the explanation, and above the page's own content.
+ * Measured from the iPhone app's setup pages, which space the three kinds of page differently.
+ */
+internal data class SetupGaps(val aboveTitle: Dp, val aboveDescription: Dp, val aboveContent: Dp) {
+    companion object {
+        /** A title and then the page's rows (App Notifications). */
+        val TitleOnly = SetupGaps(aboveTitle = 6.dp, aboveDescription = 0.dp, aboveContent = 15.dp)
+
+        /** A title, a bold explanation, then rows (Phone Location, Bluetooth). */
+        val Explained = SetupGaps(aboveTitle = 6.dp, aboveDescription = 36.dp, aboveContent = 8.dp)
+
+        /** A picture, a title, a grey explanation, then a field (the name page). */
+        val Plain = SetupGaps(aboveTitle = 9.dp, aboveDescription = 12.dp, aboveContent = 28.dp)
+
+        /** Welcome: no back button and no explanation, the rows close under the title. */
+        val Welcome = SetupGaps(aboveTitle = 0.dp, aboveDescription = 0.dp, aboveContent = 9.dp)
+    }
+}
+
+/** An iPhone's home-indicator area: the least space a setup page leaves under its last control. */
+private val HomeIndicatorInset = 34.dp
+
+/**
+ * The room under a setup page's last control: the system bar's, and never less than an iPhone's home-indicator area, so
+ * the button sits where the iPhone app's does on a phone with a thin gesture bar.
+ */
+@Composable
+internal fun setupBottomInsets(): WindowInsets =
+    WindowInsets.navigationBars.union(WindowInsets(bottom = HomeIndicatorInset))
 
 /**
  * One setup page, as on the Pangea iPhone app: a glass back button, a large centred title, an explanation, an icon-led
@@ -146,9 +188,17 @@ internal fun IosSetupPage(
     header: (@Composable () -> Unit)? = null,
     largeTitle: Boolean = false,
     onDescriptionLink: (() -> Unit)? = null,
+    gaps: SetupGaps? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val c = Ios.colors
+    val spacing =
+        gaps
+            ?: when {
+                description == null -> SetupGaps.TitleOnly
+                plainDescription -> SetupGaps.Plain
+                else -> SetupGaps.Explained
+            }
     IosSetupSheet(
         modifier = modifier,
         bottom = {
@@ -164,20 +214,21 @@ internal fun IosSetupPage(
     ) {
         header?.invoke()
         Text(
-            text = title,
+            text = title.iosLastLine(),
             style = if (largeTitle) Ios.type.largeTitle else Ios.type.title1.copy(fontWeight = FontWeight.Bold),
             color = c.label,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = spacing.aboveTitle),
         )
         if (description != null) {
             // iOS links the word "settings" to the app's system settings page.
             val settingsWord = stringResource(Res.string.pangea_settings_word)
             val linkColor = c.link
             val text =
-                remember(description, settingsWord, linkColor, onDescriptionLink) {
+                remember(description, settingsWord, linkColor, onDescriptionLink, plainDescription) {
                     buildAnnotatedString {
-                        append(description)
+                        // Same length either way, so the link below lands on the same letters.
+                        append(if (plainDescription) description.iosLastLine() else description)
                         val at = description.lastIndexOf(settingsWord)
                         if (onDescriptionLink != null && at >= 0) {
                             addLink(
@@ -198,13 +249,40 @@ internal fun IosSetupPage(
                 style = if (plainDescription) Ios.type.body else Ios.type.headline,
                 color = if (plainDescription) c.secondaryLabel else c.label,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 22.dp),
+                modifier = Modifier.padding(top = spacing.aboveDescription),
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(spacing.aboveContent))
         content()
     }
 }
+
+// The iPhone draws a setup row's words through its sheet's vibrancy, so they come out as a slate label over a paler
+// explanation rather than the plain label colours. These are measured from its setup pages, light and dark. With
+// Increase Contrast on, the plain label colours are used instead.
+private val SetupRowTitleLight = Color(0xFF3D3E4E)
+private val SetupRowTitleDark = Color(0xFFF6F6FA)
+private val SetupRowBodyLight = Color(0xFFB9BAC7)
+private val SetupRowBodyDark = Color(0xFF555666)
+
+private val IosColors.increasedContrast: Boolean
+    get() = tint == PangeaEmberHighContrast || tint == PangeaFossilLightHighContrast
+
+internal val IosColors.setupRowTitle: Color
+    get() =
+        when {
+            increasedContrast -> label
+            isDark -> SetupRowTitleDark
+            else -> SetupRowTitleLight
+        }
+
+internal val IosColors.setupRowBody: Color
+    get() =
+        when {
+            increasedContrast -> secondaryLabel
+            isDark -> SetupRowBodyDark
+            else -> SetupRowBodyLight
+        }
 
 /**
  * One point in a setup page's list: an icon, a bold label and a grey explanation, as on the iPhone app.
@@ -243,15 +321,15 @@ internal fun FeatureRow(feature: FeatureUIData) {
             }
         }
         Spacer(Modifier.width(8.dp))
-        Column {
-            feature.titleRes?.let { titleRes ->
-                Text(
-                    text = stringResource(titleRes),
-                    style = Ios.type.footnote.copy(fontWeight = FontWeight.SemiBold),
-                    color = c.label,
-                )
-            }
-            Text(text = stringResource(feature.subtitleRes), style = Ios.type.footnote, color = c.secondaryLabel)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // A row without a title keeps the title's line, as the iPhone's does (its critical-alerts row), which is
+            // what sets that row's words a line lower than its symbol.
+            Text(
+                text = feature.titleRes?.let { stringResource(it) }.orEmpty(),
+                style = Ios.type.footnote.copy(fontWeight = FontWeight.SemiBold),
+                color = c.setupRowTitle,
+            )
+            Text(text = stringResource(feature.subtitleRes), style = Ios.type.footnote, color = c.setupRowBody)
         }
     }
 }
@@ -263,6 +341,6 @@ internal fun SetupSectionTitle(text: String) {
         text = text,
         style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
         color = Ios.colors.label,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
     )
 }

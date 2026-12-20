@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -97,7 +97,7 @@ internal fun PairRadioScreen(
                 text = stringResource(Res.string.pangea_pair_no_radio),
                 onClick = onNoRadio,
                 style = IosButtonStyle.Plain,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().windowInsetsPadding(setupBottomInsets()).padding(bottom = 9.dp),
             )
         },
     ) {
@@ -143,7 +143,7 @@ internal fun SetupProfileScreen(onFinish: () -> Unit, viewModel: SetupProfileVie
                 IosIcons.PersonCircleFill,
                 contentDescription = null,
                 tint = c.tint,
-                modifier = Modifier.padding(top = 16.dp).size(68.dp),
+                modifier = Modifier.padding(top = 22.dp).size(68.dp),
             )
         },
     ) {

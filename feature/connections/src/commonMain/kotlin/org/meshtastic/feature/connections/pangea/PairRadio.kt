@@ -96,6 +96,7 @@ import org.meshtastic.core.ui.ios.IosActivityIndicator
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.iosLastLine
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.util.PermissionStatus
 import org.meshtastic.core.ui.util.PermissionUiState
@@ -225,21 +226,21 @@ fun PairRadioContent(
             IosIcons.AntennaTwoTone,
             contentDescription = null,
             tint = c.tint,
-            modifier = Modifier.padding(top = 24.dp).size(56.dp),
+            modifier = Modifier.padding(top = 20.dp).size(58.dp),
         )
         Text(
             stringResource(Res.string.pangea_pair_title),
             style = Ios.type.largeTitle,
             color = c.label,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 9.dp),
         )
         Text(
-            stringResource(Res.string.pangea_pair_desc),
+            stringResource(Res.string.pangea_pair_desc).iosLastLine(),
             style = Ios.type.body,
             color = c.secondaryLabel,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 11.dp),
         )
         Spacer(Modifier.size(24.dp))
         when {

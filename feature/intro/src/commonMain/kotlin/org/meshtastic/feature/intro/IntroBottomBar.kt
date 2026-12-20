@@ -18,8 +18,8 @@ package org.meshtastic.feature.intro
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +48,11 @@ internal fun IntroBottomBar(
     configureEnabled: Boolean = true,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+        // 16 pt above the home-indicator area, where the iPhone app's button sits.
+        modifier =
+        Modifier.fillMaxWidth()
+            .windowInsetsPadding(setupBottomInsets())
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IosButton(text = configureButtonText, onClick = onConfigure, large = true, enabled = configureEnabled)

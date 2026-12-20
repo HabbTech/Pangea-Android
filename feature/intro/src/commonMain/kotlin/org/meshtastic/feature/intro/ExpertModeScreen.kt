@@ -54,6 +54,7 @@ import org.meshtastic.core.resources.pangea_setup_mode_standard_desc
 import org.meshtastic.core.resources.pangea_setup_mode_title
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.iosLastLine
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.theme.AppTheme
 
@@ -69,11 +70,11 @@ internal fun ExpertModeScreen(onChoose: (expert: Boolean) -> Unit) {
     val c = Ios.colors
     IosSetupSheet {
         Text(
-            text = stringResource(Res.string.pangea_setup_mode_title),
+            text = stringResource(Res.string.pangea_setup_mode_title).iosLastLine(),
             style = Ios.type.largeTitle,
             color = c.label,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 22.dp),
         )
         Column(
             modifier = Modifier.widthIn(max = 500.dp).padding(top = 20.dp),

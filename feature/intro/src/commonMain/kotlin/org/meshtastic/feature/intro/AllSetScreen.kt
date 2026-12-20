@@ -37,6 +37,7 @@ import org.meshtastic.core.resources.pangea_all_set_title
 import org.meshtastic.core.resources.pangea_start_messaging
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.iosLastLine
 
 /**
  * The last setup page, as on the Pangea iPhone app (SetupDoneView): a green check, "You're All Set" and a line of grey
@@ -65,10 +66,10 @@ internal fun AllSetScreen(onStart: () -> Unit) {
             style = Ios.type.largeTitle,
             color = c.label,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 21.dp),
         )
         Text(
-            stringResource(Res.string.pangea_all_set_desc),
+            stringResource(Res.string.pangea_all_set_desc).iosLastLine(),
             style = Ios.type.body,
             color = c.secondaryLabel,
             textAlign = TextAlign.Center,

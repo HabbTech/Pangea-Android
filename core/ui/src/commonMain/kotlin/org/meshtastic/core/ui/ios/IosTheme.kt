@@ -193,29 +193,47 @@ data class IosTypography(
 )
 
 /**
- * Inter runs a little wider than San Francisco at the same size, so every style tracks slightly tighter than Apple's
- * published tracking to keep line breaks where iOS puts them.
+ * Inter does not run the same width as San Francisco at the same size, so each style's tracking is Apple's published
+ * figure plus a correction, to keep words as wide, and line breaks where, iOS has them. This is the correction for the
+ * styles not measured one by one (the captions).
  */
 private const val INTER_TIGHTEN = -0.012f
 
+// How much each style is tightened, in em. San Francisco is two designs, a wide one for text sizes and a narrow one
+// for titles, where Inter is one: so against the iPhone app's own screens Inter comes out up to 5% too wide in titles
+// and up to 3% too narrow in body text under one figure for all. These are fitted to the same words measured on both.
+private const val TIGHTEN_LARGE_TITLE = -0.032f
+private const val TIGHTEN_TITLE1 = -0.038f
+private const val TIGHTEN_TITLE2 = -0.003f
+private const val TIGHTEN_TITLE3 = -0.006f
+private const val TIGHTEN_HEADLINE = 0.006f
+private const val TIGHTEN_BODY = -0.004f
+private const val TIGHTEN_SMALL_TEXT = -0.006f
+
 fun iosTypography(family: FontFamily): IosTypography {
-    fun style(size: Int, line: Int, tracking: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fun style(
+        size: Int,
+        line: Int,
+        tracking: Float,
+        weight: FontWeight = FontWeight.Normal,
+        tighten: Float = INTER_TIGHTEN,
+    ) = TextStyle(
         fontFamily = family,
         fontWeight = weight,
         fontSize = size.sp,
         lineHeight = line.sp,
-        letterSpacing = (tracking / size + INTER_TIGHTEN).em,
+        letterSpacing = (tracking / size + tighten).em,
     )
     return IosTypography(
-        largeTitle = style(34, 41, 0.40f, FontWeight.Bold),
-        title1 = style(28, 34, 0.38f),
-        title2 = style(22, 28, -0.26f),
-        title3 = style(20, 25, -0.45f),
-        headline = style(17, 22, -0.43f, FontWeight.SemiBold),
-        body = style(17, 22, -0.43f),
-        callout = style(16, 21, -0.31f),
-        subheadline = style(15, 20, -0.23f),
-        footnote = style(13, 18, -0.08f),
+        largeTitle = style(34, 41, 0.40f, FontWeight.Bold, TIGHTEN_LARGE_TITLE),
+        title1 = style(28, 34, 0.38f, tighten = TIGHTEN_TITLE1),
+        title2 = style(22, 28, -0.26f, tighten = TIGHTEN_TITLE2),
+        title3 = style(20, 25, -0.45f, tighten = TIGHTEN_TITLE3),
+        headline = style(17, 22, -0.43f, FontWeight.SemiBold, TIGHTEN_HEADLINE),
+        body = style(17, 22, -0.43f, tighten = TIGHTEN_BODY),
+        callout = style(16, 21, -0.31f, tighten = TIGHTEN_BODY),
+        subheadline = style(15, 20, -0.23f, tighten = TIGHTEN_SMALL_TEXT),
+        footnote = style(13, 18, -0.08f, tighten = TIGHTEN_SMALL_TEXT),
         caption1 = style(12, 16, 0f),
         caption2 = style(11, 13, 0.06f),
         code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 17.sp, lineHeight = 22.sp),

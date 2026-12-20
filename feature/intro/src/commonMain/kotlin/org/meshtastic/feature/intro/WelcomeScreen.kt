@@ -67,6 +67,7 @@ internal fun WelcomeScreen(onGetStarted: () -> Unit) {
         title = stringResource(Res.string.pangea_welcome_title),
         primaryLabel = stringResource(Res.string.get_started),
         onPrimary = onGetStarted,
+        gaps = SetupGaps.Welcome,
     ) {
         features.forEach { feature -> FeatureRow(feature = feature) }
         Spacer(modifier = Modifier.height(24.dp))

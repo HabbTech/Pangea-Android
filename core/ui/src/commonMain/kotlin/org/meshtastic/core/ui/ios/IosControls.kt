@@ -214,9 +214,10 @@ fun IosGlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = Ios.colors.label,
+    iconSize: Dp = 22.dp,
 ) {
     IosGlassButton(onClick = onClick, modifier = modifier, contentDescription = contentDescription) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
     }
 }
 
