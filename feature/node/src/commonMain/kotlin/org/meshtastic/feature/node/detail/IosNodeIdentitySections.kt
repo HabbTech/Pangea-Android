@@ -238,7 +238,8 @@ private fun NodeBadgeRow(node: Node) {
     val showSignal = snr != null && snr != 0f && !node.viaMqtt && node.hopsAway == 0
     val level = node.batteryLevel
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        // The iPhone leaves a little more under the badges than over them before the Name row.
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 19.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {

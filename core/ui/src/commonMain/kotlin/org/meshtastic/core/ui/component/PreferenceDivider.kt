@@ -23,16 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosRuleThickness
+import org.meshtastic.core.ui.ios.rule
 
 /**
- * The hairline between two rows of a [TitledCard], inset 16 dp at both ends as iOS draws it. Under a row whose text
- * starts after a symbol, iOS starts the line at the text: pass that as [startIndent].
+ * The rule between two rows of a [TitledCard], inset 16 dp at both ends as iOS draws it (iOS 26's: a full point and
+ * faint). Under a row whose text starts after a symbol, iOS starts the line at the text: pass that as [startIndent].
  */
 @Composable
 fun PreferenceDivider(startIndent: Dp = 16.dp) {
     HorizontalDivider(
         modifier = Modifier.padding(start = startIndent, end = 16.dp),
-        thickness = 0.5.dp,
-        color = Ios.colors.separator,
+        thickness = IosRuleThickness,
+        color = Ios.colors.rule,
     )
 }
