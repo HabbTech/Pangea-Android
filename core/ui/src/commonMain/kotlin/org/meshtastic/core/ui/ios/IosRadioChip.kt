@@ -89,7 +89,7 @@ fun IosRadioChip(state: IosRadioChipState, modifier: Modifier = Modifier, onClic
             .height(44.dp)
             .shadow(12.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
             .clip(CircleShape)
-            .background(c.chrome)
+            .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .then(if (onClick != null) Modifier.iosPressable(onClick = onClick) else Modifier)
             // iOS's toolbar capsule hugs the chip: about 5 pt of glass each side, so a centred title has room.
             .padding(start = 6.dp, end = if (state.connected) 6.dp else 9.dp)

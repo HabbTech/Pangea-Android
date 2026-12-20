@@ -125,6 +125,9 @@ import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosDrawsUnderTabBar
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
+import org.meshtastic.core.ui.ios.LocalIosGlassBackdrop
+import org.meshtastic.core.ui.ios.iosGlassSource
+import org.meshtastic.core.ui.ios.rememberIosGlassBackdrop
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
@@ -516,111 +519,120 @@ fun MessageScreen(
     ) {
         // What a tap on a link in a message does: nothing a sender wrote opens without the user seeing where it goes.
         MessageLinks {
+            // The messages are the backdrop of the header's glass: they scroll up under it and blur, as on iOS.
+            val glass = rememberIosGlassBackdrop()
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Ios.colors.background,
                 topBar = {
-                    if (inSelectionMode) {
-                        ActionModeTopBar(
-                            selectedCount = selectedMessageIds.value.size,
-                            onAction = { action ->
-                                when (action) {
-                                    MessageMenuAction.ClipboardCopy -> {
-                                        val copiedText =
-                                            (0 until pagedMessages.itemCount)
-                                                .mapNotNull { pagedMessages[it] }
-                                                .filter { it.uuid in selectedMessageIds.value }
-                                                .joinToString("\n") {
-                                                    // Copy what the bubble displays (matches the sheet's Copy action)
-                                                    it.displayedText(
-                                                        searching = isSearchActive && searchQuery.isNotEmpty(),
-                                                    )
-                                                }
-                                        onEvent(MessageScreenEvent.CopyToClipboard(copiedText))
-                                    }
-
-                                    MessageMenuAction.Delete -> showDeleteDialog = true
-
-                                    MessageMenuAction.Dismiss -> selectedMessageIds.value = emptySet()
-
-                                    MessageMenuAction.SelectAll -> {
-                                        // Note: Select All is disabled with pagination since we don't have
-                                        // access to the full message list. This would need to be reworked
-                                        // to select all currently loaded items instead.
-                                        selectedMessageIds.value =
-                                            if (selectedMessageIds.value.size == pagedMessages.itemCount) {
-                                                emptySet()
-                                            } else {
+                    CompositionLocalProvider(LocalIosGlassBackdrop provides glass) {
+                        if (inSelectionMode) {
+                            ActionModeTopBar(
+                                selectedCount = selectedMessageIds.value.size,
+                                onAction = { action ->
+                                    when (action) {
+                                        MessageMenuAction.ClipboardCopy -> {
+                                            val copiedText =
                                                 (0 until pagedMessages.itemCount)
-                                                    .mapNotNull { pagedMessages[it]?.uuid }
-                                                    .toSet()
-                                            }
+                                                    .mapNotNull { pagedMessages[it] }
+                                                    .filter { it.uuid in selectedMessageIds.value }
+                                                    .joinToString("\n") {
+                                                        // Copy what the bubble displays (matches the sheet's Copy
+                                                        // action)
+                                                        it.displayedText(
+                                                            searching = isSearchActive && searchQuery.isNotEmpty(),
+                                                        )
+                                                    }
+                                            onEvent(MessageScreenEvent.CopyToClipboard(copiedText))
+                                        }
+
+                                        MessageMenuAction.Delete -> showDeleteDialog = true
+
+                                        MessageMenuAction.Dismiss -> selectedMessageIds.value = emptySet()
+
+                                        MessageMenuAction.SelectAll -> {
+                                            // Note: Select All is disabled with pagination since we don't have
+                                            // access to the full message list. This would need to be reworked
+                                            // to select all currently loaded items instead.
+                                            selectedMessageIds.value =
+                                                if (selectedMessageIds.value.size == pagedMessages.itemCount) {
+                                                    emptySet()
+                                                } else {
+                                                    (0 until pagedMessages.itemCount)
+                                                        .mapNotNull { pagedMessages[it]?.uuid }
+                                                        .toSet()
+                                                }
+                                        }
                                     }
+                                },
+                            )
+                        } else {
+                            val dmNode = if (nodeId == NodeAddress.ID_BROADCAST) null else viewModel.getNode(nodeId)
+                            val isEveryoneNearby =
+                                channelIndex == 0 && contactKey.endsWith(NodeAddress.ID_BROADCAST) && !isRetiredChannel
+                            val groupOfChat =
+                                pangeaGroups.firstOrNull {
+                                    it.index == channelIndex && contactKey.endsWith(NodeAddress.ID_BROADCAST)
                                 }
-                            },
-                        )
-                    } else {
-                        val dmNode = if (nodeId == NodeAddress.ID_BROADCAST) null else viewModel.getNode(nodeId)
-                        val isEveryoneNearby =
-                            channelIndex == 0 && contactKey.endsWith(NodeAddress.ID_BROADCAST) && !isRetiredChannel
-                        val groupOfChat =
-                            pangeaGroups.firstOrNull {
-                                it.index == channelIndex && contactKey.endsWith(NodeAddress.ID_BROADCAST)
-                            }
-                        IosChatHeader(
-                            title = title,
-                            contactKey = contactKey,
-                            shortName = dmNode?.user?.short_name.orEmpty(),
-                            nodeColor = dmNode?.let { Color(it.colors.second) },
-                            onBack = { onEvent(MessageScreenEvent.NavigateBack) },
-                            searchQuery = if (isSearchActive) searchQuery else "",
-                            onSearchChange = { query ->
-                                if (query.isEmpty()) {
-                                    viewModel.closeSearch()
-                                } else {
-                                    if (!isSearchActive) viewModel.toggleSearch()
-                                    viewModel.setSearchQuery(query)
-                                }
-                            },
-                            onTitleClick =
-                            when {
-                                dmNode != null -> ({ showProfile = true })
+                            IosChatHeader(
+                                title = title,
+                                contactKey = contactKey,
+                                shortName = dmNode?.user?.short_name.orEmpty(),
+                                nodeColor = dmNode?.let { Color(it.colors.second) },
+                                onBack = { onEvent(MessageScreenEvent.NavigateBack) },
+                                searchQuery = if (isSearchActive) searchQuery else "",
+                                onSearchChange = { query ->
+                                    if (query.isEmpty()) {
+                                        viewModel.closeSearch()
+                                    } else {
+                                        if (!isSearchActive) viewModel.toggleSearch()
+                                        viewModel.setSearchQuery(query)
+                                    }
+                                },
+                                onTitleClick =
+                                when {
+                                    dmNode != null -> ({ showProfile = true })
 
-                                groupOfChat != null -> ({ showGroupInfo = true })
+                                    groupOfChat != null -> ({ showGroupInfo = true })
 
-                                isEveryoneNearby && pangeaViewModel.chatIconKey(0) != null -> (
+                                    isEveryoneNearby && pangeaViewModel.chatIconKey(0) != null -> (
+                                        {
+                                            showChatIcon = true
+                                        }
+                                        )
+
+                                    else -> null
+                                },
+                                bellOn = everyoneBell.takeIf { isEveryoneNearby && !pangeaExpert },
+                                onToggleBell = pangeaViewModel::toggleEveryoneNearbyNotifications,
+                                // Expert Mode keeps Android's quick chat and filter options, which iOS has no place
+                                // for.
+                                menu =
+                                if (pangeaExpert) {
                                     {
-                                        showChatIcon = true
+                                        MessageMoreButton(
+                                            showQuickChat = showQuickChat,
+                                            onToggleQuickChat = viewModel::toggleShowQuickChat,
+                                            onNavigateToQuickChatOptions = navigateToQuickChatOptions,
+                                            showFilterToggle = messageFilterEnabled,
+                                            filteringDisabled = filteringDisabled,
+                                            onToggleFilteringDisabled = {
+                                                viewModel.setContactFilteringDisabled(
+                                                    contactKey,
+                                                    !filteringDisabled,
+                                                )
+                                            },
+                                            filteredCount = filteredCount,
+                                            showFiltered = showFiltered,
+                                            onToggleShowFiltered = viewModel::toggleShowFiltered,
+                                            onNavigateToFilterSettings = navigateToFilterSettings,
+                                        )
                                     }
-                                    )
-
-                                else -> null
-                            },
-                            bellOn = everyoneBell.takeIf { isEveryoneNearby && !pangeaExpert },
-                            onToggleBell = pangeaViewModel::toggleEveryoneNearbyNotifications,
-                            // Expert Mode keeps Android's quick chat and filter options, which iOS has no place for.
-                            menu =
-                            if (pangeaExpert) {
-                                {
-                                    MessageMoreButton(
-                                        showQuickChat = showQuickChat,
-                                        onToggleQuickChat = viewModel::toggleShowQuickChat,
-                                        onNavigateToQuickChatOptions = navigateToQuickChatOptions,
-                                        showFilterToggle = messageFilterEnabled,
-                                        filteringDisabled = filteringDisabled,
-                                        onToggleFilteringDisabled = {
-                                            viewModel.setContactFilteringDisabled(contactKey, !filteringDisabled)
-                                        },
-                                        filteredCount = filteredCount,
-                                        showFiltered = showFiltered,
-                                        onToggleShowFiltered = viewModel::toggleShowFiltered,
-                                        onNavigateToFilterSettings = navigateToFilterSettings,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                        )
+                                } else {
+                                    null
+                                },
+                            )
+                        }
                     }
                 },
                 bottomBar = {
@@ -665,9 +677,17 @@ fun MessageScreen(
                     }
                 },
             ) { paddingValues ->
-                Box(Modifier.fillMaxSize().padding(paddingValues).focusable()) {
+                // The list runs up under the header (its own top padding keeps the oldest message clear of it) and
+                // stops above the message field.
+                Box(
+                    Modifier.fillMaxSize()
+                        .padding(bottom = paddingValues.calculateBottomPadding())
+                        .iosGlassSource(glass)
+                        .focusable(),
+                ) {
                     MessageListPaged(
                         modifier = Modifier.fillMaxSize(),
+                        topInset = paddingValues.calculateTopPadding(),
                         listState = listState,
                         state =
                         MessageListPagedState(

@@ -67,8 +67,11 @@ import org.meshtastic.core.ui.ios.IosTab
 import org.meshtastic.core.ui.ios.IosTabBar
 import org.meshtastic.core.ui.ios.LocalIosBackdrop
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
+import org.meshtastic.core.ui.ios.LocalIosGlassBackdrop
 import org.meshtastic.core.ui.ios.LocalIosRadioChip
 import org.meshtastic.core.ui.ios.LocalIosUnderTabBar
+import org.meshtastic.core.ui.ios.iosGlassSource
+import org.meshtastic.core.ui.ios.rememberIosGlassBackdrop
 import org.meshtastic.core.ui.navigation.icon
 import org.meshtastic.core.ui.util.LocalOpenPairRadio
 import org.meshtastic.core.ui.util.LocalPairRadioSheet
@@ -171,6 +174,7 @@ fun MeshtasticNavigationSuite(
     // Older screens end above the tab bar; what shows behind the bar there is the screen's own background.
     val pageBackground = MaterialTheme.colorScheme.background
     val backdrop = remember { mutableStateOf(pageBackground) }
+    val glassBackdrop = rememberIosGlassBackdrop()
     Box(modifier.fillMaxSize().background(backdrop.value)) {
         CompositionLocalProvider(
             LocalIosBottomInset provides chromeHeight,
@@ -182,28 +186,42 @@ fun MeshtasticNavigationSuite(
             // Older screens stop above the bar; iOS-style screens scroll under it (IosDrawsUnderTabBar).
             val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val olderScreenPadding = (chromeHeight - navigationBar).coerceAtLeast(0.dp)
-            Box(Modifier.fillMaxSize().padding(bottom = if (underTabBar.intValue > 0) 0.dp else olderScreenPadding)) {
+            Box(
+                Modifier.fillMaxSize()
+                    .iosGlassSource(glassBackdrop)
+                    .padding(bottom = if (underTabBar.intValue > 0) 0.dp else olderScreenPadding),
+            ) {
                 content()
             }
         }
-        Column(
-            modifier =
-            Modifier.align(Alignment.BottomCenter)
-                .onSizeChanged { chromeHeight = with(density) { it.height.toDp() } }
-                .padding(bottom = tabBarBottomGap()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (pill != null) {
-                RadioStatusPill(pill, onPair = openPairRadio)
-                Spacer(Modifier.height(10.dp))
+        // The tab bar is glass over the page. The map draws on its own surface, which can't be recorded, so over
+        // it the bar is simply translucent.
+        val glass = glassBackdrop.takeIf { topLevelDestination != TopLevelDestination.Map }
+        CompositionLocalProvider(LocalIosGlassBackdrop provides glass) {
+            Column(
+                modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .onSizeChanged { chromeHeight = with(density) { it.height.toDp() } }
+                    .padding(bottom = tabBarBottomGap()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (pill != null) {
+                    RadioStatusPill(pill, onPair = openPairRadio)
+                    Spacer(Modifier.height(10.dp))
+                }
+                IosTabBar(
+                    tabs = tabs,
+                    selected = topLevelDestination,
+                    onSelect = { tab ->
+                        handleNavigation(
+                            tab.key as TopLevelDestination,
+                            topLevelDestination,
+                            multiBackstack,
+                            uiViewModel,
+                        )
+                    },
+                )
             }
-            IosTabBar(
-                tabs = tabs,
-                selected = topLevelDestination,
-                onSelect = { tab ->
-                    handleNavigation(tab.key as TopLevelDestination, topLevelDestination, multiBackstack, uiViewModel)
-                },
-            )
         }
         if (pairing && pairSheet != null) pairSheet { pairing = false }
     }

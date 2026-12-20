@@ -180,7 +180,7 @@ fun IosGlassButton(
             .size(44.dp)
             .shadow(12.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
             .clip(CircleShape)
-            .background(c.chrome)
+            .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .iosPressable(onClick = onClick)
             .then(
                 if (contentDescription != null) {
@@ -225,7 +225,7 @@ fun IosGlassTextButton(
             .height(40.dp)
             .shadow(10.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
             .clip(CircleShape)
-            .background(c.chrome)
+            .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .iosPressable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
@@ -321,7 +321,13 @@ fun IosSearchField(
                 },
             )
             .clip(CircleShape)
-            .background(if (glass) c.chrome else c.searchFill)
+            .then(
+                if (glass) {
+                    Modifier.iosGlass(tint = c.chromeGlass, fallback = c.chrome)
+                } else {
+                    Modifier.background(c.searchFill)
+                },
+            )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

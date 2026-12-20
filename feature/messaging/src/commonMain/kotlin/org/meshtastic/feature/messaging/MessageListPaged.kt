@@ -43,6 +43,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -137,6 +138,8 @@ internal fun MessageListPaged(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     quickEmojis: List<String> = emptyList(),
+    // Room kept at the top for a header the list scrolls under.
+    topInset: Dp = 0.dp,
 ) {
     val haptics = LocalHapticFeedback.current
     val inSelectionMode by remember { derivedStateOf { state.selectedIds.value.isNotEmpty() } }
@@ -208,6 +211,7 @@ internal fun MessageListPaged(
         onShowReactions = { showReactionDialog = it },
         modifier = modifier,
         quickEmojis = quickEmojis,
+        topInset = topInset,
     )
 }
 
@@ -226,6 +230,7 @@ private fun MessageListPagedContent(
     onShowReactions: (List<Reaction>) -> Unit,
     modifier: Modifier = Modifier,
     quickEmojis: List<String>,
+    topInset: Dp = 0.dp,
 ) {
     // Calculate unread divider position using snapshot to avoid side-effects and improve performance
     // Optimized: Use full snapshot index to correctly match LazyColumn index range
@@ -264,7 +269,7 @@ private fun MessageListPagedContent(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             reverseLayout = true,
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(top = topInset, bottom = 24.dp),
         ) {
             items(
                 count = state.messages.itemCount,

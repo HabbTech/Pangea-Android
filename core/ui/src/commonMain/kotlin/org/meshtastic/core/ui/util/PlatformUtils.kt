@@ -111,6 +111,12 @@ expect val bleScanRequiresLocationServices: Boolean
 @Composable expect fun IosAlertWindowMotion()
 
 /**
+ * Whether the platform can blur what is drawn behind an element (`RenderEffect`: Android 12 and later, and the
+ * desktop). Without it, glass is a plain translucent fill.
+ */
+expect fun supportsBackdropBlur(): Boolean
+
+/**
  * Returns whether Bluetooth is currently turned off at the system level (the adapter exists but is disabled). Always
  * `false` on devices without Bluetooth and on platforms where the concept doesn't apply.
  */

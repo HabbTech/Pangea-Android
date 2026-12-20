@@ -72,6 +72,8 @@ actual val bleScanRequiresLocationServices: Boolean = false
 
 @Composable actual fun IosAlertWindowMotion() = Unit
 
+actual fun supportsBackdropBlur(): Boolean = true
+
 @Composable actual fun isBluetoothDisabled(): Boolean = false
 
 @Composable actual fun isBluetoothSupported(): Boolean = true

@@ -21,7 +21,6 @@ package org.meshtastic.core.ui.ios
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -125,7 +124,9 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
             .height(IosTabBarHeight)
             .shadow(18.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
             .clip(CircleShape)
-            .background(c.chrome)
+            // Glass: the page behind shows through, blurred. Without a backdrop (over the map) the bar is a little
+            // translucent instead, so the map still shows through it.
+            .iosGlass(tint = c.chromeGlass, fallback = c.chrome.copy(alpha = MAP_BAR_ALPHA))
             .drawBehind {
                 if (selectedIndex >= 0 && tabBounds.size == tabs.size) drawPill(pillAt.value, tabBounds, pillColor)
             },
@@ -222,3 +223,6 @@ fun IosDrawsUnderTabBar() {
         onDispose { counter.intValue -= 1 }
     }
 }
+
+/** The bar's fill where there is no page to blur behind it (over the map): see-through enough to show the map. */
+private const val MAP_BAR_ALPHA = 0.86f

@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -50,7 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,10 +95,11 @@ fun IosLargeTitleScreen(
         }
     IosDrawsUnderTabBar()
     val bottom = LocalIosBottomInset.current
+    val glass = rememberIosGlassBackdrop()
     Box(modifier.fillMaxSize().background(background)) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().iosGlassSource(glass),
             contentPadding =
             PaddingValues(
                 top = contentPadding.calculateTopPadding(),
@@ -115,21 +116,24 @@ fun IosLargeTitleScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =
-                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp),
+                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                            .iosLargeTitleFade(collapsed),
                     )
                 }
             }
             content()
         }
         // A tab's root has no radio chip on iOS (Messages, Settings); Nodes, which has one, uses MainAppBar.
-        IosTopBar(
-            title = title,
-            showTitle = collapsed,
-            background = background,
-            leading = leading,
-            trailing = trailing,
-            showRadioChip = false,
-        )
+        CompositionLocalProvider(LocalIosGlassBackdrop provides glass) {
+            IosTopBar(
+                title = title,
+                showTitle = collapsed,
+                background = background,
+                leading = leading,
+                trailing = trailing,
+                showRadioChip = false,
+            )
+        }
     }
 }
 
@@ -162,10 +166,11 @@ fun IosPushedScreen(
         }
     IosDrawsUnderTabBar()
     val bottom = LocalIosBottomInset.current
+    val glass = rememberIosGlassBackdrop()
     Box(modifier.fillMaxSize().background(background)) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().iosGlassSource(glass),
             contentPadding = PaddingValues(bottom = bottom + 24.dp),
         ) {
             item(key = "ios-pushed-top") {
@@ -179,22 +184,27 @@ fun IosPushedScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier =
-                            Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp),
+                            Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                                .iosLargeTitleFade(collapsed),
                         )
                     }
                 }
             }
             content()
         }
-        IosTopBar(
-            title = title,
-            showTitle = collapsed,
-            background = background,
-            titleContent = titleContent,
-            leading = { IosGlassIconButton(IosIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack) },
-            trailing = trailing,
-            showRadioChip = showRadioChip,
-        )
+        CompositionLocalProvider(LocalIosGlassBackdrop provides glass) {
+            IosTopBar(
+                title = title,
+                showTitle = collapsed,
+                background = background,
+                titleContent = titleContent,
+                leading = {
+                    IosGlassIconButton(IosIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack)
+                },
+                trailing = trailing,
+                showRadioChip = showRadioChip,
+            )
+        }
     }
 }
 
@@ -219,8 +229,9 @@ fun IosPushedColumnScreen(
     val collapsed by remember(scroll, largeTitle) { derivedStateOf { !largeTitle || scroll.value > 90 } }
     IosDrawsUnderTabBar()
     val bottom = LocalIosBottomInset.current
+    val glass = rememberIosGlassBackdrop()
     Box(modifier.fillMaxSize().background(background)) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = bottom + 24.dp)) {
+        Column(Modifier.fillMaxSize().iosGlassSource(glass).verticalScroll(scroll).padding(bottom = bottom + 24.dp)) {
             Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
                 Spacer(Modifier.height(TopBarHeight))
                 if (largeTitle) {
@@ -231,19 +242,24 @@ fun IosPushedColumnScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =
-                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp),
+                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                            .iosLargeTitleFade(collapsed),
                     )
                 }
             }
             content()
         }
-        IosTopBar(
-            title = title,
-            showTitle = collapsed,
-            background = background,
-            leading = { IosGlassIconButton(IosIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack) },
-            trailing = trailing,
-        )
+        CompositionLocalProvider(LocalIosGlassBackdrop provides glass) {
+            IosTopBar(
+                title = title,
+                showTitle = collapsed,
+                background = background,
+                leading = {
+                    IosGlassIconButton(IosIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack)
+                },
+                trailing = trailing,
+            )
+        }
     }
 }
 
@@ -268,7 +284,8 @@ fun IosTopBar(
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(0f to background, 0.8f to background, 1f to background.copy(alpha = 0f)))
+            // iOS 26's scroll edge: what scrolls under the bar blurs and fades toward the top.
+            .iosScrollEdge(background)
             .windowInsetsPadding(WindowInsets.statusBars)
             .height(TopBarHeight)
             .padding(horizontal = IosInset),
@@ -400,3 +417,13 @@ val GrabberSheetHeaderHeight = 56.dp
 
 /** The large title's gap under the button row, measured against the iPhone app. */
 internal val LargeTitleTop = 8.dp
+
+/**
+ * The large title fades out as the small one in the bar fades in, so the two are never read on top of each other while
+ * the page scrolls under the bar.
+ */
+@Composable
+private fun Modifier.iosLargeTitleFade(collapsed: Boolean): Modifier {
+    val alpha by animateFloatAsState(if (collapsed) 0f else 1f, label = "iosLargeTitle")
+    return this.alpha(alpha)
+}

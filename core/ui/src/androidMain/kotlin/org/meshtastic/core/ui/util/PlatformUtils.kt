@@ -271,6 +271,8 @@ actual fun isContrastIncreased(): Boolean {
     }
 }
 
+actual fun supportsBackdropBlur(): Boolean = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+
 @Composable
 actual fun IosAlertWindowMotion() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
