@@ -73,6 +73,8 @@ import org.meshtastic.core.ui.icon.LockOpen
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.IosRuleThickness
+import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.util.LocalModemPreset
 
 /**
@@ -214,7 +216,7 @@ fun IosNodeRow(
                 Spacer(Modifier.weight(1f))
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(c.separator))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IosRuleThickness).background(c.rule))
     }
 }
 

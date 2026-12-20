@@ -65,9 +65,11 @@ import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.IosContentUnavailable
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosPushedScreen
+import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.IosSwipeAction
 import org.meshtastic.core.ui.ios.IosSwipeActions
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 
 /**
@@ -185,7 +187,7 @@ private fun RouteRow(route: Route, showSeparator: Boolean, onClick: () -> Unit) 
     val color = route.swatch()
     Column(Modifier.fillMaxWidth().background(c.background).iosPressable(onClick = onClick)) {
         if (showSeparator) {
-            Box(Modifier.padding(start = TEXT_START).fillMaxWidth().height(0.5.dp).background(c.separator))
+            Box(Modifier.padding(start = TEXT_START).fillMaxWidth().height(IosRuleThickness).background(c.rule))
         }
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {

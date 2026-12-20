@@ -116,7 +116,12 @@ fun IosLargeTitleScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =
-                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                        Modifier.padding(
+                            start = IosInset,
+                            end = IosInset,
+                            top = LargeTitleTop,
+                            bottom = LargeTitleBottom,
+                        )
                             .iosLargeTitleFade(collapsed),
                     )
                 }
@@ -184,7 +189,12 @@ fun IosPushedScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier =
-                            Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                            Modifier.padding(
+                                start = IosInset,
+                                end = IosInset,
+                                top = LargeTitleTop,
+                                bottom = LargeTitleBottom,
+                            )
                                 .iosLargeTitleFade(collapsed),
                         )
                     }
@@ -242,7 +252,12 @@ fun IosPushedColumnScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier =
-                        Modifier.padding(start = IosInset, end = IosInset, top = LargeTitleTop, bottom = 6.dp)
+                        Modifier.padding(
+                            start = IosInset,
+                            end = IosInset,
+                            top = LargeTitleTop,
+                            bottom = LargeTitleBottom,
+                        )
                             .iosLargeTitleFade(collapsed),
                     )
                 }
@@ -281,17 +296,16 @@ fun IosTopBar(
 ) {
     val titleAlpha by animateFloatAsState(if (showTitle) 1f else 0f, label = "iosInlineTitle")
     val chip = LocalIosRadioChip.current?.takeIf { showRadioChip }
-    Box(
-        modifier
-            .fillMaxWidth()
-            // iOS 26's scroll edge: what scrolls under the bar blurs and fades toward the top.
-            .iosScrollEdge(background)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .height(TopBarHeight)
-            .padding(horizontal = IosInset),
-    ) {
+    Box(modifier.fillMaxWidth()) {
+        // iOS 26's scroll edge: what scrolls under the bar blurs and fades toward the top. It is a layer of its own
+        // behind the buttons, so their shadows can fall past the bar's lower edge.
+        Box(Modifier.matchParentSize().iosScrollEdge(background))
         IosBarLayout(
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .height(TopBarHeight)
+                .padding(horizontal = IosInset),
             leading = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -416,7 +430,10 @@ val SheetHeaderHeight = 74.dp
 val GrabberSheetHeaderHeight = 56.dp
 
 /** The large title's gap under the button row, measured against the iPhone app. */
-internal val LargeTitleTop = 8.dp
+// Inter's baseline sits a point and a half higher in its line than San Francisco's; this puts the title's letters
+// where the iPhone's are, and [LargeTitleBottom] keeps the first section under it where the iPhone's is.
+internal val LargeTitleTop = 9.5.dp
+internal val LargeTitleBottom = 1.5.dp
 
 /**
  * The large title fades out as the small one in the bar fades in, so the two are never read on top of each other while

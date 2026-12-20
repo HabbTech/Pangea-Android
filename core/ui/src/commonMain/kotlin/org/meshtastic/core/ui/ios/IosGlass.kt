@@ -28,25 +28,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.shadow.DropShadowPainter
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.meshtastic.core.ui.util.supportsBackdropBlur
@@ -181,3 +190,40 @@ val IosColors.chromeGlass: Color
 
 private const val LIGHT_GLASS_ALPHA = 0.72f
 private const val DARK_GLASS_ALPHA = 0.64f
+
+// The shadow iOS 26 casts round floating glass, fitted to the iPhone app's screens. A round button's is about 4% black
+// at its lower edge, 2% at its top, and gone 30 pt out; the tab bar's is fainter and wider. Material's elevation shadow
+// under the same shapes is a third as strong, which is why a glass button all but vanished on a white page.
+private val ControlShadowBlur = 26.dp
+private val ControlShadowDrop = 6.dp
+private const val CONTROL_SHADOW = 0.09f
+private val BarShadowBlur = 34.dp
+private val BarShadowDrop = 10.dp
+private const val BAR_SHADOW = 0.095f
+private const val DARK_SHADOW = 0.4f
+
+/**
+ * The soft shadow round a piece of floating glass of this [shape]: a control's (a round button, a capsule), or with
+ * [bar] the tab bar's. It is drawn only outside the shape, because glass is see-through and a shadow under it would
+ * grey the glass itself. Unlike `Modifier.shadow` it does not clip, so follow it with `clip(shape)`.
+ */
+fun Modifier.iosGlassShadow(shape: Shape, colors: IosColors, bar: Boolean = false): Modifier = drawWithCache {
+    val shadow =
+        Shadow(
+            radius = if (bar) BarShadowBlur else ControlShadowBlur,
+            color = Color.Black,
+            offset = DpOffset(0.dp, if (bar) BarShadowDrop else ControlShadowDrop),
+            alpha =
+            when {
+                colors.isDark -> DARK_SHADOW
+                bar -> BAR_SHADOW
+                else -> CONTROL_SHADOW
+            },
+        )
+    val painter = DropShadowPainter(shape, shadow)
+    val glass = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    onDrawWithContent {
+        clipPath(glass, ClipOp.Difference) { with(painter) { draw(size) } }
+        drawContent()
+    }
+}

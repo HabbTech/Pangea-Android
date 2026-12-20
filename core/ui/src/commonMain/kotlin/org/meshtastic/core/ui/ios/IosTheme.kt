@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
@@ -100,6 +101,58 @@ val PangeaEmber = Color(0xFFC2410C)
 /** Fossil Light: the tint in dark mode. */
 val PangeaFossilLight = Color(0xFFF26A2E)
 
+// The iPhone app gives SwiftUI's own colour names its brand palette (Color+Brand.swift): where its code asks for
+// `Color.primary`, `Color.secondary`, `Color.green`, `Color.orange`, `Color.red` or `Color.blue` (and so
+// `.foregroundColor(.secondary)`) it gets these, not the system colours. `.foregroundStyle(.secondary)` and the like
+// still give the system ones. So a screen ported from Swift takes its colour from how the Swift names it.
+
+/** The iPhone app's `Color.primary`: a slate label, near-white in dark mode. */
+val IosColors.brandPrimary: Color
+    get() = if (isDark) Color(0xFFF5F6FA) else Color(0xFF3D3E50)
+
+/**
+ * The iPhone app's `Color.secondary`: a pale grey, dark slate in dark mode. Paler than the system's secondary label.
+ */
+val IosColors.brandSecondary: Color
+    get() = if (isDark) Color(0xFF555668) else Color(0xFFB8BAC8)
+
+/** The iPhone app's `Color.green`: "connected", success. */
+val IosColors.brandGreen: Color
+    get() = if (isDark) Color(0xFF67EA94) else Color(0xFF3FB86D)
+
+/** The iPhone app's `Color.orange`: a warning. The same in both modes. */
+val IosColors.brandOrange: Color
+    get() = Color(0xFFE8A33E)
+
+/** The iPhone app's `Color.red`: an error. The same in both modes. */
+val IosColors.brandRed: Color
+    get() = Color(0xFFE05252)
+
+/** The iPhone app's `Color.blue`: information. The same in both modes. */
+val IosColors.brandBlue: Color
+    get() = Color(0xFF5C6BC0)
+
+/** True with Increase Contrast on (the theme then carries the high-contrast tint). */
+val IosColors.increasedContrast: Boolean
+    get() = tint == PangeaEmberHighContrast || tint == PangeaFossilLightHighContrast
+
+/**
+ * SwiftUI's `.secondary` inside a button or a list row that opens something: the row's own colour at half strength (the
+ * chat list's previews and times), which is a little darker than the secondary label.
+ */
+val IosColors.secondaryInRow: Color
+    get() = label.copy(alpha = 0.5f)
+
+/**
+ * iOS 26's list separator: a full point thick and much fainter than the old hairline. Translucent, so it reads the same
+ * on a page, on a card and on a pressed row.
+ */
+val IosColors.rule: Color
+    get() = if (isDark) Color(0x80545458) else Color(0x1F3C3C43)
+
+/** How thick [rule] is drawn. */
+val IosRuleThickness = 1.dp
+
 /** The tints the iPhone app uses with Increase Contrast on: darker in light mode, lighter in dark mode. */
 val PangeaEmberHighContrast = Color(0xFFA8380A)
 val PangeaFossilLightHighContrast = Color(0xFFF58A5C)
@@ -122,7 +175,7 @@ val LightIosColors =
         tertiaryLabel = Color(0x4D3C3C43),
         separator = Color(0xFFC6C6C8),
         chrome = Color(0xF7FFFFFF),
-        chromeSelected = Color(0xFFE9E9EB),
+        chromeSelected = Color(0xFFEDEDED),
         chromeShadow = Color(0x26000000),
         incomingBubble = Color(0xFFE8E9F0),
         incomingBubbleText = Color(0xFF3D3E50),

@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -87,7 +86,7 @@ fun IosRadioChip(state: IosRadioChipState, modifier: Modifier = Modifier, onClic
     Row(
         modifier
             .height(44.dp)
-            .shadow(12.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c)
             .clip(CircleShape)
             .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .then(if (onClick != null) Modifier.iosPressable(onClick = onClick) else Modifier)

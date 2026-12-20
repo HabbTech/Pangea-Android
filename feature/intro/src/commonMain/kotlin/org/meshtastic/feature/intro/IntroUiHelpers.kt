@@ -64,8 +64,9 @@ import org.meshtastic.core.ui.ios.IosColors
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
-import org.meshtastic.core.ui.ios.PangeaEmberHighContrast
-import org.meshtastic.core.ui.ios.PangeaFossilLightHighContrast
+import org.meshtastic.core.ui.ios.brandPrimary
+import org.meshtastic.core.ui.ios.brandSecondary
+import org.meshtastic.core.ui.ios.increasedContrast
 import org.meshtastic.core.ui.ios.iosLastLine
 
 /** The grey behind a light-mode iOS sheet. */
@@ -257,32 +258,14 @@ internal fun IosSetupPage(
     }
 }
 
-// The iPhone draws a setup row's words through its sheet's vibrancy, so they come out as a slate label over a paler
-// explanation rather than the plain label colours. These are measured from its setup pages, light and dark. With
-// Increase Contrast on, the plain label colours are used instead.
-private val SetupRowTitleLight = Color(0xFF3D3E4E)
-private val SetupRowTitleDark = Color(0xFFF6F6FA)
-private val SetupRowBodyLight = Color(0xFFB9BAC7)
-private val SetupRowBodyDark = Color(0xFF555666)
-
-private val IosColors.increasedContrast: Boolean
-    get() = tint == PangeaEmberHighContrast || tint == PangeaFossilLightHighContrast
-
+// The iPhone's setup rows are `.foregroundColor(.primary)` over `.foregroundColor(.secondary)`, which in that app are
+// its brand colours: a slate label over a pale explanation. With Increase Contrast on, the plain label colours are
+// used instead, since the pale one is hard to read.
 internal val IosColors.setupRowTitle: Color
-    get() =
-        when {
-            increasedContrast -> label
-            isDark -> SetupRowTitleDark
-            else -> SetupRowTitleLight
-        }
+    get() = if (increasedContrast) label else brandPrimary
 
 internal val IosColors.setupRowBody: Color
-    get() =
-        when {
-            increasedContrast -> secondaryLabel
-            isDark -> SetupRowBodyDark
-            else -> SetupRowBodyLight
-        }
+    get() = if (increasedContrast) secondaryLabel else brandSecondary
 
 /**
  * One point in a setup page's list: an icon, a bold label and a grey explanation, as on the iPhone app.

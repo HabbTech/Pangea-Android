@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -122,7 +121,7 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
         modifier =
         modifier
             .height(IosTabBarHeight)
-            .shadow(18.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c, bar = true)
             .clip(CircleShape)
             // Glass: the page behind shows through, blurred. Without a backdrop (over the map) the bar is a little
             // translucent instead, so the map still shows through it.

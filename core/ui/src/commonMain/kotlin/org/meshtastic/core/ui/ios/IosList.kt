@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** iOS 26 inset-grouped card corners. */
 val IosCardShape = RoundedCornerShape(26.dp)
@@ -104,7 +105,7 @@ fun IosSection(
     headerlessGap: Dp = HeaderlessGap,
     content: @Composable () -> Unit,
 ) {
-    val separator = Ios.colors.separator
+    val separator = Ios.colors.rule
     // Written during layout and read during draw in the same frame; not snapshot state, so it can't loop.
     val lines = remember { ArrayList<Pair<Float, Float>>() }
     Column(modifier.fillMaxWidth().padding(horizontal = IosInset)) {
@@ -115,7 +116,7 @@ fun IosSection(
                 header,
                 style = Ios.type.headline,
                 color = Ios.colors.secondaryLabel,
-                modifier = Modifier.padding(start = IosInset, end = IosInset, top = 18.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = IosInset, end = IosInset, top = 16.5.dp, bottom = 10.dp),
             )
         } else {
             Spacer(Modifier.height(headerlessGap))
@@ -125,7 +126,7 @@ fun IosSection(
             modifier =
             Modifier.fillMaxWidth().clip(IosCardShape).background(Ios.colors.groupedRow).drawWithContent {
                 drawContent()
-                val hair = 0.5.dp.toPx()
+                val hair = IosRuleThickness.toPx()
                 val end = size.width - IosInset.toPx()
                 lines.forEach { (y, start) ->
                     if (end > start) drawRect(separator, Offset(start, y), Size(end - start, hair))
@@ -156,13 +157,17 @@ fun IosSection(
         if (footer != null) {
             Text(
                 footer,
-                style = Ios.type.footnote,
+                // iOS sets a section's footer 16 pt to the line, tighter than footnote text elsewhere.
+                style = Ios.type.footnote.copy(lineHeight = 16.sp),
                 color = Ios.colors.secondaryLabel,
                 modifier = Modifier.padding(start = IosInset, end = IosInset, top = 8.dp),
             )
         }
     }
 }
+
+private val OneLineRowMargin = 11.dp
+private val TwoLineRowMargin = 14.dp
 
 /** What sits at the trailing edge of an [IosRow]. */
 sealed interface IosAccessory {
@@ -195,6 +200,9 @@ fun IosRow(
     leading: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
     subtitleColor: Color = Ios.colors.secondaryLabel,
+    subtitleStyle: TextStyle = Ios.type.subheadline,
+    // iOS's `VStack(spacing:)` between the two lines, where a row sets one.
+    subtitleGap: Dp = 0.dp,
     titleStyle: TextStyle = Ios.type.body,
     value: String? = null,
     titleColor: Color = Ios.colors.label,
@@ -239,10 +247,17 @@ fun IosRow(
             }
         }
         val wraps = valueLines > 1 && value != null
-        Column((if (wraps) Modifier else Modifier.weight(1f)).padding(vertical = 11.dp)) {
+        // A row of two lines stands a little taller on iOS 26 than its text plus a one-line row's margins.
+        val margin = if (subtitle != null) TwoLineRowMargin else OneLineRowMargin
+        Column((if (wraps) Modifier else Modifier.weight(1f)).padding(vertical = margin)) {
             Text(title, style = titleStyle, color = titleColor)
             if (subtitle != null) {
-                Text(subtitle, style = Ios.type.subheadline, color = subtitleColor)
+                Text(
+                    subtitle,
+                    style = subtitleStyle,
+                    color = subtitleColor,
+                    modifier = Modifier.padding(top = subtitleGap),
+                )
             }
         }
         if (value != null) RowValue(value, valueLines, wraps, valueColor)

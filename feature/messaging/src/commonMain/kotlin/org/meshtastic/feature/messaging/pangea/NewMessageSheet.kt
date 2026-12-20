@@ -83,9 +83,11 @@ import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuItem
+import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.IosSheet
 import org.meshtastic.core.ui.ios.IosTextField
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.util.LocalBarcodeScannerProvider
 import org.meshtastic.core.ui.util.LocalBarcodeScannerSupported
 
@@ -359,7 +361,12 @@ internal fun ContactsCard(
             Column(Modifier.fillMaxWidth().clip(NewMessageCardShape).background(c.secondaryFill)) {
                 contacts.forEachIndexed { index, person ->
                     if (index > 0) {
-                        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(0.5.dp).background(c.separator))
+                        Box(
+                            Modifier.padding(horizontal = 16.dp)
+                                .fillMaxWidth()
+                                .height(IosRuleThickness)
+                                .background(c.rule),
+                        )
                     }
                     ContactRow(
                         person = person,

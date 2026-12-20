@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +50,7 @@ import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosTopBar
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
+import org.meshtastic.core.ui.ios.iosGlassShadow
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.theme.SemanticColors
 import org.meshtastic.core.ui.util.KeepScreenOn
@@ -140,7 +140,7 @@ private fun RecordButton(recording: Boolean, onClick: () -> Unit, modifier: Modi
     Box(
         modifier
             .size(96.dp)
-            .shadow(12.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c)
             .clip(CircleShape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)

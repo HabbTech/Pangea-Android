@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
@@ -78,6 +77,7 @@ import org.meshtastic.core.ui.ios.IosRow
 import org.meshtastic.core.ui.ios.IosSection
 import org.meshtastic.core.ui.ios.IosTopBar
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
+import org.meshtastic.core.ui.ios.iosGlassShadow
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.ios.iosRowSeparator
 import org.meshtastic.core.ui.util.LocalRouteMapProvider
@@ -252,7 +252,7 @@ private fun ExportButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .height(50.dp)
-            .shadow(10.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c)
             .clip(CircleShape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)

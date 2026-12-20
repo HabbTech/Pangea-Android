@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
@@ -56,6 +55,7 @@ import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosDrawsUnderTabBar
 import org.meshtastic.core.ui.ios.IosRadioChip
 import org.meshtastic.core.ui.ios.LocalIosRadioChip
+import org.meshtastic.core.ui.ios.iosGlassShadow
 import org.meshtastic.core.ui.util.LocalMapPlainMode
 import org.meshtastic.core.ui.util.LocalMapTopInset
 import org.meshtastic.core.ui.util.LocalMapViewProvider
@@ -169,7 +169,7 @@ private fun BoxScope.NoLocationsCard() {
             .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 68.dp)
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(22.dp), ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(RoundedCornerShape(22.dp), c)
             .clip(RoundedCornerShape(22.dp))
             .background(c.chrome)
             .padding(16.dp),

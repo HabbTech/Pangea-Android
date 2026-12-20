@@ -186,7 +186,7 @@ fun IosGlassButton(
         modifier =
         modifier
             .size(44.dp)
-            .shadow(12.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c)
             .clip(CircleShape)
             .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .iosPressable(onClick = onClick)
@@ -235,7 +235,7 @@ fun IosGlassTextButton(
         modifier =
         modifier
             .height(40.dp)
-            .shadow(10.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(CircleShape, c)
             .clip(CircleShape)
             .iosGlass(tint = c.chromeGlass, fallback = c.chrome)
             .iosPressable(enabled = enabled, onClick = onClick)
@@ -327,7 +327,7 @@ fun IosSearchField(
             .height(44.dp)
             .then(
                 if (glass) {
-                    Modifier.shadow(10.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+                    Modifier.iosGlassShadow(CircleShape, c)
                 } else {
                     Modifier
                 },

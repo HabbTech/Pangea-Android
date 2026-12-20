@@ -58,8 +58,10 @@ import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosLargeTitleScreen
 import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuItem
+import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.ios.rule
 
 /** The two lists under Messages in Expert Mode. */
 enum class ExpertChatSection {
@@ -159,7 +161,7 @@ internal fun IosExpertMessagesScreen(
 
 @Composable
 private fun SectionRule() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = IosInset).height(0.5.dp).background(Ios.colors.separator))
+    Box(Modifier.fillMaxWidth().padding(horizontal = IosInset).height(IosRuleThickness).background(Ios.colors.rule))
 }
 
 @Composable

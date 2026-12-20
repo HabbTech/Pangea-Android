@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -90,7 +92,10 @@ import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosLargeTitleScreen
 import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuItem
+import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.IosSearchField
+import org.meshtastic.core.ui.ios.rule
+import org.meshtastic.core.ui.ios.secondaryInRow
 import org.meshtastic.feature.messaging.ui.contact.SwipeableContactRow
 import org.meshtastic.proto.ChannelSet
 
@@ -158,7 +163,13 @@ internal fun IosChatsScreen(
         if (ordered.isEmpty()) {
             if (!expert) item(key = "chats-empty") { NoChatsYet(onCompose = onCompose, onNewGroup = onNewGroup) }
         } else {
-            item(key = "chats-top-rule") { Rule(start = if (expert) IosInset else RowTextStart) }
+            item(key = "chats-top-rule") {
+                Column {
+                    // The gap iOS leaves between the large title and a plain list's first rule.
+                    Spacer(Modifier.height(TitleToFirstRule))
+                    Rule(start = if (expert) IosInset else RowTextStart)
+                }
+            }
             items(ordered, key = { it.contactKey }) { contact ->
                 SwipeableContactRow(
                     contact = contact,
@@ -230,9 +241,19 @@ private fun orderChats(contacts: List<Contact>, expert: Boolean, query: String):
         rest.sortedWith(compareByDescending<Contact> { it.isPinned }.thenByDescending { it.lastMessageTime ?: 0L })
 }
 
+private val TitleToFirstRule = 7.5.dp
+
+/** iOS's unread count: bold caption on a 22 pt capsule, a circle for one digit. */
+private val UnreadBadgeHeight = 22.dp
+
 @Composable
 private fun Rule(start: Dp) {
-    Box(Modifier.fillMaxWidth().padding(start = start, end = IosInset).height(0.5.dp).background(Ios.colors.separator))
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(start = start, end = IosInset)
+            .height(IosRuleThickness)
+            .background(Ios.colors.rule),
+    )
 }
 
 /** One chat: avatar, name and time, the latest message (two lines), unread count and a chevron. */
@@ -269,7 +290,7 @@ private fun IosChatRow(
             val lockChannels = channels?.takeIf { expert && isChannel && !contact.isRetired }
             Row(
                 Modifier.fillMaxWidth()
-                    .padding(start = if (expert) 4.dp else IosInset, end = IosInset, top = 17.dp, bottom = 17.dp),
+                    .padding(start = if (expert) 4.dp else IosInset, end = IosInset, top = 18.dp, bottom = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (expert) {
@@ -284,7 +305,8 @@ private fun IosChatRow(
                     ChatAvatar(contact)
                 }
                 Spacer(Modifier.width(RowTextStart - IosInset - AvatarSize))
-                Column(Modifier.weight(1f)) {
+                // iOS: `VStack(spacing: 3)`, the name and time over the latest message and the unread count.
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (lockChannels != null && channelIndex != null) {
                             SecurityIcon(channels, channelIndex)
@@ -300,8 +322,8 @@ private fun IosChatRow(
                         )
                         Text(
                             contact.lastMessageTime?.let { DateFormatter.formatShortDate(it) }.orEmpty(),
-                            style = Ios.type.subheadline,
-                            color = c.secondaryLabel,
+                            style = Ios.type.caption1,
+                            color = c.secondaryInRow,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -317,7 +339,7 @@ private fun IosChatRow(
                                 else -> contact.lastMessageText.orEmpty()
                             },
                             style = Ios.type.subheadline,
-                            color = c.secondaryLabel,
+                            color = c.secondaryInRow,
                             maxLines = if (expert) 1 else 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).semantics { isSensitiveData = true },
@@ -325,14 +347,15 @@ private fun IosChatRow(
                         if (contact.unreadCount > 0 && !expert) {
                             Box(
                                 Modifier.padding(start = 8.dp)
+                                    .defaultMinSize(minWidth = UnreadBadgeHeight, minHeight = UnreadBadgeHeight)
                                     .clip(CircleShape)
-                                    .background(c.tint)
-                                    .padding(horizontal = 7.dp, vertical = 1.dp),
+                                    .background(c.tintFill)
+                                    .padding(horizontal = 7.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     if (contact.unreadCount > 99) "99+" else contact.unreadCount.toString(),
-                                    style = Ios.type.subheadline,
+                                    style = Ios.type.caption1.copy(fontWeight = FontWeight.Bold),
                                     color = c.onTint,
                                     textAlign = TextAlign.Center,
                                 )
@@ -344,7 +367,7 @@ private fun IosChatRow(
                     IosIcons.ChevronRight,
                     contentDescription = null,
                     tint = c.tertiaryLabel,
-                    modifier = Modifier.padding(start = 10.dp).size(14.dp),
+                    modifier = Modifier.padding(start = 7.dp).size(14.dp),
                 )
             }
             Rule(start = if (expert) IosInset else RowTextStart)

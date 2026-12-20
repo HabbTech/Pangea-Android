@@ -151,7 +151,7 @@ fun IosGlassMapButton(
         modifier =
         modifier
             .size(50.dp)
-            .shadow(12.dp, shape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(shape, c)
             .clip(shape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)
@@ -183,7 +183,7 @@ fun IosGlassMapTextButton(
         modifier =
         modifier
             .size(50.dp)
-            .shadow(12.dp, shape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
+            .iosGlassShadow(shape, c)
             .clip(shape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)

@@ -92,6 +92,8 @@ import org.meshtastic.core.ui.ios.IosMenuItem
 import org.meshtastic.core.ui.ios.IosPushedScreen
 import org.meshtastic.core.ui.ios.IosRow
 import org.meshtastic.core.ui.ios.IosSection
+import org.meshtastic.core.ui.ios.brandGreen
+import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.pangea.MyProfileViewModel
 import org.meshtastic.core.ui.pangea.ProfileEditorSheet
 import org.meshtastic.core.ui.theme.SemanticColors
@@ -140,8 +142,12 @@ fun IosSettingsScreen(
                 IosRow(
                     title = name.ifEmpty { stringResource(Res.string.pangea_setup_profile) },
                     subtitle = stringResource(Res.string.pangea_profile_row_subtitle),
-                    subtitleColor = c.tint.copy(alpha = 0.7f),
-                    titleStyle = Ios.type.title3,
+                    // iOS: the name is a headline in `Color.primary` (the tint until there is a name), and the line
+                    // under it is `.secondary` inside a button, which is the tint at half strength.
+                    subtitleColor = c.tint.copy(alpha = 0.5f),
+                    subtitleGap = 2.dp,
+                    titleStyle = Ios.type.headline,
+                    titleColor = if (state.profile.displayName.isEmpty()) c.tint else c.brandPrimary,
                     leading = {
                         PangeaAvatar(
                             photo = rememberAvatarBitmap(state.photo),
@@ -149,14 +155,15 @@ fun IosSettingsScreen(
                             colorIndex = state.profile.color,
                             initials = RadioAutoConfig.shortName(name),
                             fallbackColor = AvatarPalette.color(state.profile.color),
-                            size = 54.dp,
+                            size = 56.dp,
                             modifier = Modifier.padding(start = 2.dp),
                         )
                     },
-                    leadingWidth = 82.dp,
+                    // 16 pt, the 56 pt avatar, 14 pt.
+                    leadingWidth = 86.dp,
                     accessory = IosAccessory.Chevron,
                     onClick = { editing = true },
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.padding(vertical = 8.5.dp),
                 )
             }
         }
@@ -172,7 +179,14 @@ fun IosSettingsScreen(
                             else -> Res.string.pangea_radio_not_connected
                         },
                     ),
-                    icon = IosIcons.Antenna,
+                    // iOS: a caption under the name, green once connected; the antenna greys and gains a slash when
+                    // there is no connection.
+                    subtitleStyle = Ios.type.caption1,
+                    subtitleGap = 2.dp,
+                    subtitleColor = if (connection == ConnectionState.Connected) c.brandGreen else c.secondaryLabel,
+                    icon =
+                    if (connection == ConnectionState.Disconnected) IosIcons.RadiowavesSlash else IosIcons.Antenna,
+                    iconTint = if (connection == ConnectionState.Disconnected) c.secondaryLabel else c.tint,
                 )
                 IosRow(
                     title =
