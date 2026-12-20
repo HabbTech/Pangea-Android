@@ -142,13 +142,13 @@ fun ContactProfileSheet(
                 initials = shortName,
                 fallbackColor = nodeColor,
                 size = 110.dp,
-                modifier = Modifier.padding(top = 40.dp),
+                modifier = Modifier.padding(top = 43.dp),
             )
             Text(
                 viewModel.displayName(num, radioName),
                 style = Ios.type.title2Bold,
                 color = c.label,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 10.5.dp),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -158,10 +158,11 @@ fun ContactProfileSheet(
                     scope.launch { clipboard.setClipEntry(createClipEntry(code, code)) }
                 },
             ) {
-                Icon(IosIcons.DocOnDoc, contentDescription = null, tint = c.tint, modifier = Modifier.size(22.dp))
+                Icon(IosIcons.DocOnDoc, contentDescription = null, tint = c.tint, modifier = Modifier.size(27.dp))
                 Text(code, style = Ios.type.body.copy(fontFamily = FontFamily.Monospace), color = c.tint)
             }
-            Box(Modifier.padding(horizontal = IosInset, vertical = 8.dp)) {
+            // The iPhone leaves a section's gap between the code and Nickname.
+            Box(Modifier.padding(start = IosInset, end = IosInset, top = 8.dp, bottom = 20.dp)) {
                 PhotoRow(viewModel, num, profile?.canUpdatePhoto == true, downloads[num])
             }
             IosSection(
