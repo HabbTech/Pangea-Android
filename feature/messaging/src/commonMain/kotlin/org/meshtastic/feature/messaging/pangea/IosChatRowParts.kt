@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -69,12 +70,15 @@ internal fun RowScope.ContactKeyIcon(contact: Contact) {
 
 /** A channel in Expert Mode: its slot number on an orange circle, as on the iPhone app. */
 @Composable
-internal fun ChannelNumberAvatar(index: Int) {
-    Box(
-        // iOS: the accent fill with `.brightness(0.2)`, and the number as large as the circle allows.
-        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tintFill.brightened(IOS_BRIGHTEN)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(index.toString(), style = Ios.type.title1.copy(fontSize = 31.sp), color = Color.White)
+internal fun ChannelNumberAvatar(index: Int, size: Dp = AvatarSize, brighten: Boolean = true) {
+    // iOS: the accent fill, with `.brightness(0.2)` in the list but not at the top of the chat, and the number as
+    // large as the circle allows.
+    val fill = Ios.colors.tintFill.let { if (brighten) it.brightened(IOS_BRIGHTEN) else it }
+    Box(Modifier.size(size).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+        val digit = NUMBER_SIZE_SP * (size / AvatarSize)
+        Text(index.toString(), style = Ios.type.title1.copy(fontSize = digit.sp), color = Color.White)
     }
 }
+
+/** The number's size in the list's 46 dp circle. */
+private const val NUMBER_SIZE_SP = 31f

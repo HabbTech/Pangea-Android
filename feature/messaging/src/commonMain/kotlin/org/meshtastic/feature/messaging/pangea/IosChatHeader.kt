@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
@@ -59,6 +60,10 @@ internal fun IosChatHeader(
     onTitleClick: (() -> Unit)? = null,
     bellOn: Boolean? = null,
     onToggleBell: () -> Unit = {},
+    // Expert Mode heads a channel's chat with its slot number on the orange circle, as its row in Channels has.
+    channelNumber: Int? = null,
+    // 36 pt in Pangea's own chats; Expert Mode's are the upstream ones, whose picture is larger.
+    avatarSize: Dp = 36.dp,
     menu: (@Composable () -> Unit)? = null,
 ) {
     val c = Ios.colors
@@ -73,13 +78,17 @@ internal fun IosChatHeader(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = if (onTitleClick != null) Modifier.iosPressable(onClick = onTitleClick) else Modifier,
                 ) {
-                    IosChatAvatar(
-                        contactKey = contactKey,
-                        shortName = shortName,
-                        longName = title,
-                        nodeColor = nodeColor,
-                        size = 36.dp,
-                    )
+                    if (channelNumber != null) {
+                        ChannelNumberAvatar(channelNumber, size = avatarSize, brighten = false)
+                    } else {
+                        IosChatAvatar(
+                            contactKey = contactKey,
+                            shortName = shortName,
+                            longName = title,
+                            nodeColor = nodeColor,
+                            size = avatarSize,
+                        )
+                    }
                     Text(
                         title,
                         style = Ios.type.headline,

@@ -576,6 +576,13 @@ fun MessageScreen(
                                 }
                             IosChatHeader(
                                 title = title,
+                                channelNumber =
+                                channelIndex.takeIf {
+                                    pangeaExpert &&
+                                        contactKey.endsWith(NodeAddress.ID_BROADCAST) &&
+                                        !isRetiredChannel
+                                },
+                                avatarSize = if (pangeaExpert) EXPERT_HEADER_AVATAR else STANDARD_HEADER_AVATAR,
                                 contactKey = contactKey,
                                 shortName = dmNode?.user?.short_name.orEmpty(),
                                 nodeColor = dmNode?.let { Color(it.colors.second) },
@@ -1267,3 +1274,7 @@ fun MessageInputPreview() {
 }
 
 private const val UINT32_MASK = 0xFFFFFFFFL
+
+/** The picture at the top of a chat: Pangea's own, and the larger one of Expert Mode's upstream chats. */
+private val STANDARD_HEADER_AVATAR = 36.dp
+private val EXPERT_HEADER_AVATAR = 43.dp
