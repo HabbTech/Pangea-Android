@@ -19,6 +19,7 @@
 package org.meshtastic.core.ui.theme
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import co.touchlab.kermit.Logger
+import org.meshtastic.core.ui.ios.IosBounceOverscrollFactory
 import org.meshtastic.core.ui.ios.IosHighlight
 import org.meshtastic.core.ui.ios.IosMotionScheme
 import org.meshtastic.core.ui.ios.LocalIosColors
@@ -169,6 +171,7 @@ fun AppTheme(
         }
     }
 
+    val touchOverscroll = LocalOverscrollFactory.current
     MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography, motionScheme = IosMotionScheme) {
         // iOS's touch feedback everywhere: a dimming wash while pressed, no Material ripple.
         CompositionLocalProvider(
@@ -176,6 +179,9 @@ fun AppTheme(
             LocalIosTypography provides iosType,
             LocalIndication provides IosHighlight(darkTheme),
             LocalRippleConfiguration provides null,
+            // iOS's rubber band at the end of a list, where the platform has an overscroll effect at all (a phone's
+            // stretch; the desktop has none, and a mouse wheel shouldn't bounce).
+            LocalOverscrollFactory provides touchOverscroll?.let { IosBounceOverscrollFactory },
         ) {
             content()
         }
