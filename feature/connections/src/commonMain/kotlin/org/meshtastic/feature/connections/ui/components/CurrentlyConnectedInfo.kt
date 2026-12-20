@@ -61,6 +61,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.disconnect
 import org.meshtastic.core.resources.pangea_connection_name
+import org.meshtastic.core.resources.pangea_radio_connected
 import org.meshtastic.core.resources.rssi
 import org.meshtastic.core.resources.unknown
 import org.meshtastic.core.ui.component.MaterialBatteryInfo
@@ -70,6 +71,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Usb
 import org.meshtastic.core.ui.icon.Wifi
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.brandGreen
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.feature.connections.model.DeviceListEntry
@@ -149,6 +151,8 @@ fun CurrentlyConnectedInfo(
             Spacer(Modifier.width(20.dp))
             ConnectionFacts(
                 node = node,
+                // iOS names the connection by the device it is made to (its Bluetooth name), under the radio's own.
+                connectionName = bleDevice?.name?.takeIf { it.isNotBlank() } ?: node.user.long_name,
                 text = text,
                 transport = transport,
                 rssi = rssi,
@@ -170,6 +174,7 @@ fun CurrentlyConnectedInfo(
 @Composable
 private fun ConnectionFacts(
     node: Node,
+    connectionName: String,
     text: CurrentlyConnectedText,
     transport: DeviceType?,
     rssi: Int?,
@@ -177,17 +182,26 @@ private fun ConnectionFacts(
     modifier: Modifier = Modifier,
 ) {
     val c = Ios.colors
+    // As on the iPhone's Connect page once a radio is connected: its name in title 2, then the facts in callout, all in
+    // that app's plain grey, and the state in its green.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            stringResource(Res.string.pangea_connection_name, node.user.long_name),
-            style = Ios.type.body,
-            color = c.secondaryLabel,
+            node.user.long_name,
+            style = Ios.type.title2,
+            color = c.systemGray,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            stringResource(Res.string.pangea_connection_name, connectionName),
+            style = Ios.type.callout,
+            color = c.systemGray,
         )
         transport?.let { type ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(type.icon, contentDescription = null, tint = c.tint, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(type.name, style = Ios.type.title2, color = c.secondaryLabel)
+                Text(type.name, style = Ios.type.title2, color = c.systemGray)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,12 +213,13 @@ private fun ConnectionFacts(
         text.firmwareVersion?.let { firmwareVersion ->
             Text(
                 text = firmwareVersion,
-                style = Ios.type.footnote,
-                color = c.secondaryLabel,
+                style = Ios.type.callout,
+                color = c.systemGray,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Text(stringResource(Res.string.pangea_radio_connected), style = Ios.type.callout, color = c.brandGreen)
     }
 }
 
