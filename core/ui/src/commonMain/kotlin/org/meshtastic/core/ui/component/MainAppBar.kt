@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -201,7 +202,9 @@ private fun LargeTitle(title: String, subtitle: String?, modifier: Modifier = Mo
             overflow = TextOverflow.Ellipsis,
             style = Ios.type.largeTitle,
             color = c.label,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            // Drawn a point and a half lower than it is laid out: Inter's baseline sits that much higher in its
+            // line than San Francisco's, and the content under the title is already where the iPhone's is.
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).offset(y = 1.5.dp),
         )
         if (subtitle != null) {
             Text(
