@@ -18,9 +18,11 @@ package org.meshtastic.core.ui.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,8 +48,10 @@ import org.meshtastic.core.ui.icon.Android
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.IosSwitch
 import org.meshtastic.core.ui.ios.LocalIosSectionRows
+import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.createClipEntry
 
@@ -140,7 +144,7 @@ fun BasicListItem(
     onLongClick: (() -> Unit)? = null,
 ) {
     val c = Ios.colors
-    val separator = c.separator
+    val separator = c.rule
     val drawSeparator = LocalIosSectionRows.current
     val textStart = if (leadingIcon != null) ICON_TEXT_START else 16.dp
     val clickable =
@@ -156,11 +160,15 @@ fun BasicListItem(
             .drawBehind {
                 if (drawSeparator) {
                     val start = textStart.toPx()
-                    drawRect(separator, Offset(start, 0f), Size(size.width - start - 16.dp.toPx(), 0.5.dp.toPx()))
+                    val width = size.width - start - 16.dp.toPx()
+                    drawRect(separator, Offset(start, 0f), Size(width, IosRuleThickness.toPx()))
                 }
             }
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            // An iOS 26 row is never shorter than 52 pt, with or without an icon.
+            .defaultMinSize(minHeight = IOS_ROW_MIN_HEIGHT)
             .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (leadingIcon != null) {
@@ -189,6 +197,8 @@ fun BasicListItem(
         }
     }
 }
+
+private val IOS_ROW_MIN_HEIGHT = 52.dp
 
 /** Where a row's text starts when it has an icon: 16 margin, a 26 dp icon, then iOS's gap. */
 private val ICON_TEXT_START = 60.dp

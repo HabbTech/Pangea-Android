@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.placeCursorAtEnd
@@ -50,9 +52,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -199,7 +203,7 @@ private fun SearchInputField(
     }
     if (collapsed) {
         Box(Modifier.height(IOS_SEARCH_FIELD_HEIGHT), contentAlignment = Alignment.Center) {
-            field(Modifier.requiredHeight(MATERIAL_SEARCH_FIELD_HEIGHT))
+            field(Modifier.requiredHeight(MATERIAL_SEARCH_FIELD_HEIGHT).pulledToStart(MATERIAL_LEADING_EXCESS))
         }
     } else {
         field(Modifier)
@@ -209,6 +213,28 @@ private fun SearchInputField(
 /** iOS's search field is 44 pt tall; Material's is 56. */
 private val IOS_SEARCH_FIELD_HEIGHT = 44.dp
 private val MATERIAL_SEARCH_FIELD_HEIGHT = 56.dp
+
+// Material keeps a 48 dp slot for the leading icon, which starts the words well further in than iOS's search field
+// does. The resting field is laid out wider than the bar and pulled back under the bar's start edge, and the
+// magnifying glass is pushed forward again inside its slot, so both land where the iPhone's do (14 pt and 40 pt in).
+private val MATERIAL_LEADING_EXCESS = 12.7.dp
+private val SEARCH_ICON_PUSH = 7.3.dp
+private val SEARCH_ICON_SIZE = 22.dp
+
+/**
+ * Lays this out [by] wider than the room it is given and shifts it that far toward the start, so its end stays at the
+ * room's end. (Left to itself Material's field takes its own width and sits in the middle.)
+ */
+private fun Modifier.pulledToStart(by: Dp): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedWidth) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+    val shift = by.roundToPx()
+    val width = constraints.maxWidth + shift
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-shift, 0) }
+}
 
 /** Material's own input field, with the back arrow when expanded and the clear button once there is text. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -228,14 +254,20 @@ private fun SearchField(
         textFieldState = textFieldState,
         searchBarState = searchBarState,
         onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-        placeholder = { Text(placeholder) },
+        // iOS's placeholder is the secondary label over the field's fill, a little darker than Material's.
+        placeholder = { Text(placeholder, color = Ios.colors.secondaryLabel) },
         leadingIcon = {
             if (isExpanded) {
                 IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
                     Icon(imageVector = MeshtasticIcons.ArrowBack, contentDescription = backDescription)
                 }
             } else {
-                Icon(imageVector = MeshtasticIcons.Search, contentDescription = null, tint = Ios.colors.label)
+                Icon(
+                    imageVector = MeshtasticIcons.Search,
+                    contentDescription = null,
+                    tint = Ios.colors.label,
+                    modifier = Modifier.offset(x = SEARCH_ICON_PUSH).size(SEARCH_ICON_SIZE),
+                )
             }
         },
         trailingIcon = {

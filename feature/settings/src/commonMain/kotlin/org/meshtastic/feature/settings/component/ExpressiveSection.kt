@@ -50,7 +50,8 @@ fun ExpressiveSection(
         if (title.isNotBlank()) {
             Text(
                 text = title,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp).fillMaxWidth(),
+                // With the 16 dp these sections stand apart by, the header sits where an iOS section's does.
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp).fillMaxWidth(),
                 style = Ios.type.headline,
                 color = titleColor,
             )

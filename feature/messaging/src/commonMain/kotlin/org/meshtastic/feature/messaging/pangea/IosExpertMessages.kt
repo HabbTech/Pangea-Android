@@ -134,7 +134,7 @@ internal fun IosExpertMessagesScreen(
             },
         ) {
             item(key = "messages-header") { header() }
-            item(key = "messages-rule") { SectionRule() }
+            item(key = "messages-rule") { SectionRule(Modifier.padding(top = TitleToFirstRule)) }
             item(key = "messages-channels") {
                 SectionRow(IosIcons.People, stringResource(Res.string.channels), channelCount.takeIf { it > 0 }) {
                     onOpen(ExpertChatSection.CHANNELS)
@@ -159,9 +159,12 @@ internal fun IosExpertMessagesScreen(
     }
 }
 
+/** The gap iOS leaves between the large title and the first rule. */
+private val TitleToFirstRule = 5.5.dp
+
 @Composable
-private fun SectionRule() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = IosInset).height(IosRuleThickness).background(Ios.colors.rule))
+private fun SectionRule(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(horizontal = IosInset).height(IosRuleThickness).background(Ios.colors.rule))
 }
 
 @Composable
@@ -176,7 +179,8 @@ private fun SectionRow(icon: ImageVector, title: String, count: Int?, onClick: (
 private fun SectionRowContent(icon: ImageVector, title: String, count: Int?, onClick: () -> Unit) {
     val c = Ios.colors
     Row(
-        Modifier.fillMaxWidth().iosPressable(onClick = onClick).padding(horizontal = IosInset, vertical = 26.dp),
+        // 88 pt from rule to rule, as on iOS.
+        Modifier.fillMaxWidth().iosPressable(onClick = onClick).padding(horizontal = IosInset, vertical = 24.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = c.tint, modifier = Modifier.size(38.dp))
