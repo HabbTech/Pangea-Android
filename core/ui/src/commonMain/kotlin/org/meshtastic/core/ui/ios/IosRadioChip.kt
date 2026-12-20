@@ -96,29 +96,31 @@ fun IosRadioChip(state: IosRadioChipState, modifier: Modifier = Modifier, onClic
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            ActivityLight(IosIcons.ArrowUpThin, flash = sent, color = c.systemGreen)
-            ActivityLight(IosIcons.ArrowDownThin, flash = received, color = c.systemRed)
+            // The iPhone's chip is drawn in that app's own green, red and plain grey (its `Color.green`, `.red`,
+            // `.gray`).
+            ActivityLight(IosIcons.ArrowUpThin, flash = sent, color = c.brandGreen)
+            ActivityLight(IosIcons.ArrowDownThin, flash = received, color = c.brandRed)
         }
         Spacer(Modifier.width(10.dp))
         if (state.connected) {
             Box(
-                Modifier.size(22.dp).clip(CircleShape).background(c.systemGreen.copy(alpha = 0.2f)),
+                Modifier.size(22.dp).clip(CircleShape).background(c.brandGreen.copy(alpha = 0.26f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(IosIcons.Link, contentDescription = null, tint = c.systemGreen, modifier = Modifier.size(14.dp))
+                Icon(IosIcons.Link, contentDescription = null, tint = c.brandGreen, modifier = Modifier.size(14.dp))
             }
             Spacer(Modifier.width(11.dp))
-            Text(state.shortName, style = Ios.type.callout, color = c.secondaryLabel, maxLines = 1)
+            Text(state.shortName, style = Ios.type.callout, color = c.systemGray, maxLines = 1)
         } else {
             Icon(
                 IosIcons.Link,
                 contentDescription = null,
-                tint = c.systemRed,
+                tint = c.brandRed,
                 modifier =
                 Modifier.size(20.dp).drawWithContent {
                     drawContent()
                     drawLine(
-                        c.systemRed,
+                        c.brandRed,
                         start = Offset(size.width * 0.12f, size.height * 0.12f),
                         end = Offset(size.width * 0.88f, size.height * 0.88f),
                         strokeWidth = 1.6.dp.toPx(),

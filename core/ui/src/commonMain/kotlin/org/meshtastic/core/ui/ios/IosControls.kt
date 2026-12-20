@@ -252,7 +252,8 @@ fun IosGlassTextButton(
 
 /**
  * An iOS 26 switch, measured from the iPhone app: a 64×28 track, a 38×24 capsule thumb inset 2 dp, the tint when on.
- * Off, the track is light grey (dark grey with a grey thumb in Dark Mode).
+ * Off, the track is light grey (mid grey in Dark Mode) and the thumb stays white. A switch that can't be used is the
+ * same at half strength, which in Dark Mode is the dark track and grey thumb the iPhone shows.
  */
 @Composable
 fun IosSwitch(
@@ -267,16 +268,14 @@ fun IosSwitch(
             if (checked) {
                 c.tint
             } else if (c.isDark) {
-                Color(0xFF3B3B3E)
+                Color(0xFF5A5A5E)
             } else {
                 Color(0xFFE2E2E3)
             },
             label = "iosSwitchTrack",
         )
     val thumbX by animateDpAsState(if (checked) 24.dp else 2.dp, label = "iosSwitchThumb")
-    // iOS 26 greys the thumb of an off switch in Dark Mode; it is white otherwise.
-    val thumb by
-        animateColorAsState(if (!checked && c.isDark) Color(0xFF8E8E8F) else Color.White, label = "iosSwitchKnob")
+    val thumb = Color.White
     Box(
         modifier =
         modifier

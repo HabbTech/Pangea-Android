@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -57,7 +55,8 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.about_pangea
 import org.meshtastic.core.resources.event_info
 import org.meshtastic.core.resources.navigate_back
-import org.meshtastic.core.resources.pangea_logo
+import org.meshtastic.core.resources.pangea_logo_black
+import org.meshtastic.core.resources.pangea_logo_white
 import org.meshtastic.core.resources.power_mode_quick_access
 import org.meshtastic.core.ui.icon.CalendarMonth
 import org.meshtastic.core.ui.icon.Info
@@ -237,10 +236,15 @@ fun PangeaLogoButton(modifier: Modifier = Modifier) {
                 stringResource(Res.string.power_mode_quick_access, stringResource(it.currentMode.labelRes))
             },
         ) {
+            // The iPhone app's emblem: the footprint in a thin ring, black on white in light mode and white on near
+            // black in dark, 22 pt across in the middle of the glass button.
             Image(
-                painter = painterResource(Res.drawable.pangea_logo),
+                painter =
+                painterResource(
+                    if (Ios.colors.isDark) Res.drawable.pangea_logo_white else Res.drawable.pangea_logo_black,
+                ),
                 contentDescription = null,
-                modifier = Modifier.size(30.dp).clip(CircleShape),
+                modifier = Modifier.size(22.dp),
             )
         }
         if (state != null) {

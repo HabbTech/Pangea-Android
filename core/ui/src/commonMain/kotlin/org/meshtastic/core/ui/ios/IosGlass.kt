@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -186,10 +187,15 @@ private val GlassBlur = 22.dp
 
 /** The wash over blurred content that makes glass: mostly the bar's own colour, with the page showing through. */
 val IosColors.chromeGlass: Color
-    get() = chrome.copy(alpha = if (isDark) DARK_GLASS_ALPHA else LIGHT_GLASS_ALPHA)
+    get() = if (isDark) DarkGlass else chrome.copy(alpha = LIGHT_GLASS_ALPHA)
 
 private const val LIGHT_GLASS_ALPHA = 0.72f
-private const val DARK_GLASS_ALPHA = 0.64f
+
+/** Dark glass over black is the iPhone's (25, 25, 25): a little lighter than the bar colour, still see-through. */
+private val DarkGlass = Color(0xA3272729)
+
+/** The light edge iOS 26 gives dark glass, which is what separates it from a black page. */
+private const val DARK_GLASS_RIM = 0.1f
 
 // The shadow iOS 26 casts round floating glass, fitted to the iPhone app's screens. A round button's is about 4% black
 // at its lower edge, 2% at its top, and gone 30 pt out; the tab bar's is fainter and wider. Material's elevation shadow
@@ -222,8 +228,10 @@ fun Modifier.iosGlassShadow(shape: Shape, colors: IosColors, bar: Boolean = fals
         )
     val painter = DropShadowPainter(shape, shadow)
     val glass = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val rim = Stroke(width = 1.dp.toPx())
     onDrawWithContent {
         clipPath(glass, ClipOp.Difference) { with(painter) { draw(size) } }
         drawContent()
+        if (colors.isDark) drawPath(glass, Color.White.copy(alpha = DARK_GLASS_RIM), style = rim)
     }
 }
