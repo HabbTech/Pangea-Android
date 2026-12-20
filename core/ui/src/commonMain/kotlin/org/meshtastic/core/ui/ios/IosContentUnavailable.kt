@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -48,12 +47,7 @@ fun IosContentUnavailable(
     Column(modifier.fillMaxWidth().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, tint = c.secondaryLabel, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(14.dp))
-        Text(
-            title,
-            style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
-            color = c.label,
-            textAlign = TextAlign.Center,
-        )
+        Text(title, style = Ios.type.title2Bold, color = c.label, textAlign = TextAlign.Center)
         if (description != null) {
             Spacer(Modifier.height(4.dp))
             Text(description, style = Ios.type.subheadline, color = c.secondaryLabel, textAlign = TextAlign.Center)

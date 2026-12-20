@@ -68,6 +68,7 @@ import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.ios.brandSecondary
 import org.meshtastic.core.ui.ios.increasedContrast
 import org.meshtastic.core.ui.ios.iosLastLine
+import org.meshtastic.core.ui.ios.title2Bold
 
 /** The grey behind a light-mode iOS sheet. */
 private val SheetBackdrop = Color(0xFFCFCFD4)
@@ -322,7 +323,7 @@ internal fun FeatureRow(feature: FeatureUIData) {
 internal fun SetupSectionTitle(text: String) {
     Text(
         text = text,
-        style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
+        style = Ios.type.title2Bold,
         color = Ios.colors.label,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
     )

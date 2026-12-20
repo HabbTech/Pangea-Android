@@ -153,6 +153,20 @@ val IosColors.rule: Color
 /** How thick [rule] is drawn. */
 val IosRuleThickness = 1.dp
 
+/**
+ * [IosTypography.title2] in bold. Inter's semibold stands in for San Francisco's bold and happens to run as wide at
+ * this size, where the regular weight runs 6% wider, so the bold takes almost none of the regular's tightening.
+ */
+val IosTypography.title2Bold: TextStyle
+    get() =
+        title2.copy(
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (TITLE2_TRACKING / TITLE2_SIZE + TIGHTEN_TITLE2_BOLD).em,
+        )
+
+private const val TITLE2_TRACKING = -0.26f
+private const val TITLE2_SIZE = 22
+
 /** The tints the iPhone app uses with Increase Contrast on: darker in light mode, lighter in dark mode. */
 val PangeaEmberHighContrast = Color(0xFFA8380A)
 val PangeaFossilLightHighContrast = Color(0xFFF58A5C)
@@ -257,8 +271,9 @@ private const val INTER_TIGHTEN = -0.012f
 // and up to 3% too narrow in body text under one figure for all. These are fitted to the same words measured on both.
 private const val TIGHTEN_LARGE_TITLE = -0.032f
 private const val TIGHTEN_TITLE1 = -0.038f
-private const val TIGHTEN_TITLE2 = -0.003f
-private const val TIGHTEN_TITLE3 = -0.006f
+private const val TIGHTEN_TITLE2 = -0.030f
+private const val TIGHTEN_TITLE2_BOLD = -0.003f
+private const val TIGHTEN_TITLE3 = -0.016f
 private const val TIGHTEN_HEADLINE = 0.006f
 private const val TIGHTEN_BODY = -0.004f
 private const val TIGHTEN_SMALL_TEXT = -0.006f
@@ -280,7 +295,7 @@ fun iosTypography(family: FontFamily): IosTypography {
     return IosTypography(
         largeTitle = style(34, 41, 0.40f, FontWeight.Bold, TIGHTEN_LARGE_TITLE),
         title1 = style(28, 34, 0.38f, tighten = TIGHTEN_TITLE1),
-        title2 = style(22, 28, -0.26f, tighten = TIGHTEN_TITLE2),
+        title2 = style(TITLE2_SIZE, 28, TITLE2_TRACKING, tighten = TIGHTEN_TITLE2),
         title3 = style(20, 25, -0.45f, tighten = TIGHTEN_TITLE3),
         headline = style(17, 22, -0.43f, FontWeight.SemiBold, TIGHTEN_HEADLINE),
         body = style(17, 22, -0.43f, tighten = TIGHTEN_BODY),

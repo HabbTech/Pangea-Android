@@ -53,7 +53,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,6 +167,7 @@ import org.meshtastic.core.ui.ios.IosProgressBar
 import org.meshtastic.core.ui.ios.IosPushedColumnScreen
 import org.meshtastic.core.ui.ios.IosSegmentedControl
 import org.meshtastic.core.ui.ios.IosSwitch
+import org.meshtastic.core.ui.ios.title2Bold
 import org.meshtastic.core.ui.util.KeepScreenOn
 import org.meshtastic.core.ui.util.rememberOpenDocumentTreeLauncher
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
@@ -467,12 +467,7 @@ private fun FirmwareUnavailableCard(reason: FirmwareUnavailable, onRetry: () -> 
             }
         Icon(icon, contentDescription = null, tint = c.secondaryLabel, modifier = Modifier.size(60.dp))
         Spacer(Modifier.height(14.dp))
-        Text(
-            stringResource(title),
-            style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
-            color = c.label,
-            textAlign = TextAlign.Center,
-        )
+        Text(stringResource(title), style = Ios.type.title2Bold, color = c.label, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(stringResource(body), style = Ios.type.body, color = c.secondaryLabel, textAlign = TextAlign.Center)
         if (reason == FirmwareUnavailable.CHECK_FAILED) {

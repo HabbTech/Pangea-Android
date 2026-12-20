@@ -91,21 +91,21 @@ fun AboutScreen(
                 stringResource(Res.string.pangea_what_is_description),
                 style = Ios.type.title3,
                 color = c.label,
-                modifier = Modifier.padding(IosInset),
+                modifier = Modifier.padding(horizontal = IosInset, vertical = 14.5.dp),
             )
         }
         IosSection(header = stringResource(Res.string.apps)) {
             BuyRadiosRow(onClick = { uriHandler.openUri(HARDWARE_URL) })
-            // iOS's rows here (Sponsor, Review) are title3; its version line is plain body text.
+            // iOS's rows here (Sponsor, Review) are title2; its version line is plain body text.
             IosRow(
                 title = stringResource(Res.string.github_repository),
-                titleStyle = Ios.type.title3,
+                titleStyle = Ios.type.title2,
                 accessory = IosAccessory.Chevron,
                 onClick = { uriHandler.openUri(GITHUB_REPO_URL) },
             )
             IosRow(
                 title = stringResource(Res.string.acknowledgements),
-                titleStyle = Ios.type.title3,
+                titleStyle = Ios.type.title2,
                 accessory = IosAccessory.Chevron,
                 onClick = onNavigateToAcknowledgements,
             )
@@ -138,22 +138,24 @@ private fun BuyRadiosRow(onClick: () -> Unit) {
         Modifier.iosRowSeparator()
             .fillMaxWidth()
             .iosPressable(onClick = onClick)
-            .padding(horizontal = IosInset, vertical = 28.dp),
+            .padding(horizontal = IosInset, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // iOS: the picture 75 pt wide with 16 pt of padding all round, then the words 8 pt after it.
         Image(
             painter = painterResource(Res.drawable.pangea_solar_node),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.width(75.dp).clip(RoundedCornerShape(5.dp)),
+            modifier = Modifier.padding(16.dp).width(75.dp).clip(RoundedCornerShape(5.dp)),
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(stringResource(Res.string.pangea_buy_radios), style = Ios.type.title2, color = c.tint)
             Text(
                 stringResource(Res.string.pangea_buy_radios_description),
                 style = Ios.type.callout,
-                color = c.tint.copy(alpha = 0.6f),
+                // `.secondary` inside a link: the tint at half strength.
+                color = c.tint.copy(alpha = 0.5f),
             )
         }
     }

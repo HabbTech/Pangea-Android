@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -80,6 +79,7 @@ import org.meshtastic.core.ui.ios.IosSection
 import org.meshtastic.core.ui.ios.IosSheet
 import org.meshtastic.core.ui.ios.IosTextField
 import org.meshtastic.core.ui.ios.iosPressable
+import org.meshtastic.core.ui.ios.title2Bold
 import org.meshtastic.core.ui.util.createClipEntry
 
 /**
@@ -146,7 +146,7 @@ fun ContactProfileSheet(
             )
             Text(
                 viewModel.displayName(num, radioName),
-                style = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
+                style = Ios.type.title2Bold,
                 color = c.label,
                 modifier = Modifier.padding(top = 12.dp),
             )

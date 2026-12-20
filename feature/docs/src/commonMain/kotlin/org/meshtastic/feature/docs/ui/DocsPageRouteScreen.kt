@@ -47,6 +47,7 @@ import org.meshtastic.core.ui.ios.IosActivityIndicator
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosTopBar
+import org.meshtastic.core.ui.ios.title2Bold
 import org.meshtastic.feature.docs.model.AIDocAssistantSessionState
 import org.meshtastic.feature.docs.model.DocPageContent
 import org.meshtastic.feature.docs.model.ModelReadiness
@@ -161,7 +162,7 @@ fun DocsPageRouteScreen(
                             markdownTypography(
                                 h1 = Ios.type.largeTitle,
                                 h2 = Ios.type.title1.copy(fontWeight = FontWeight.Bold),
-                                h3 = Ios.type.title2.copy(fontWeight = FontWeight.Bold),
+                                h3 = Ios.type.title2Bold,
                                 h4 = Ios.type.title3.copy(fontWeight = FontWeight.SemiBold),
                                 h5 = Ios.type.headline,
                                 h6 = Ios.type.subheadline.copy(fontWeight = FontWeight.SemiBold),

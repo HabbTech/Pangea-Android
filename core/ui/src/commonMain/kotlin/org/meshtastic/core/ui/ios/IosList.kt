@@ -64,8 +64,17 @@ val IosCardShape = RoundedCornerShape(26.dp)
 /** Side margin of an inset-grouped card, and the padding inside it. */
 val IosInset = 16.dp
 
-/** iOS's gap between two inset groups when the second has no header. */
-val HeaderlessGap = 35.dp
+/**
+ * iOS's gap between two inset groups when the second has no header is 35 pt. A group with no footer already leaves
+ * [AfterFooterless] under its card, so this is the rest.
+ */
+val HeaderlessGap = 23.5.dp
+
+/**
+ * The room iOS leaves under a group's card when the group has no footer: a header that follows such a card sits 11 pt
+ * further from it than a header that follows a footer does.
+ */
+private val AfterFooterless = 11.5.dp
 
 /** The gap above a page's first group when it has no header: closer to the title than groups are to each other. */
 val FirstGroupGap = 16.dp
@@ -154,9 +163,10 @@ fun IosSection(
                 }
             }
         }
+        if (footer == null) Spacer(Modifier.height(AfterFooterless))
         if (footer != null) {
             Text(
-                footer,
+                footer.iosLastLine(),
                 // iOS sets a section's footer 16 pt to the line, tighter than footnote text elsewhere.
                 style = Ios.type.footnote.copy(lineHeight = 16.sp),
                 color = Ios.colors.secondaryLabel,
@@ -168,6 +178,23 @@ fun IosSection(
 
 private val OneLineRowMargin = 11.dp
 private val TwoLineRowMargin = 14.dp
+
+/**
+ * A line of explanation inside a section's card, as a row of its own under the row it explains: iOS's caption-sized
+ * `.secondary` text in a list (App Settings' "Reveal advanced radio…"), which is the row colour at half strength.
+ */
+@Composable
+fun IosCaptionRow(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.iosLastLine(),
+        style = Ios.type.caption1,
+        color = Ios.colors.secondaryInRow,
+        modifier = modifier.iosRowSeparator().fillMaxWidth().padding(
+            horizontal = IosInset,
+            vertical = TwoLineRowMargin,
+        ),
+    )
+}
 
 /** What sits at the trailing edge of an [IosRow]. */
 sealed interface IosAccessory {

@@ -85,6 +85,7 @@ import org.meshtastic.core.ui.component.PangeaLogoButton
 import org.meshtastic.core.ui.component.rememberAvatarBitmap
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosAccessory
+import org.meshtastic.core.ui.ios.IosCaptionRow
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosLargeTitleScreen
 import org.meshtastic.core.ui.ios.IosMenu
@@ -314,10 +315,7 @@ fun IosAppSettingsScreen(
             }
         }
         item(key = "app") {
-            IosSection(
-                header = stringResource(Res.string.pangea_app_settings),
-                footer = stringResource(Res.string.expert_mode_summary),
-            ) {
+            IosSection(header = stringResource(Res.string.pangea_app_settings)) {
                 // iOS: Open Settings, then Expert Mode. (Its PKI Administration switch has no Android counterpart:
                 // remote administration is always available in Expert Mode.)
                 val openAppSettings = rememberOpenAppSettings()
@@ -332,13 +330,12 @@ fun IosAppSettingsScreen(
                     icon = IosIcons.WandStars,
                     accessory = IosAccessory.Switch(expertModeEnabled, onExpertModeChange),
                 )
+                // iOS explains the switch in a row of its own inside the card, not under the card.
+                IosCaptionRow(stringResource(Res.string.expert_mode_summary))
             }
         }
         item(key = "battery") {
-            IosSection(
-                header = stringResource(Res.string.pangea_battery),
-                footer = stringResource(powerMode.summaryRes),
-            ) {
+            IosSection(header = stringResource(Res.string.pangea_battery)) {
                 var menu by remember { mutableStateOf(false) }
                 IosRow(
                     title = stringResource(Res.string.power_mode),
@@ -376,6 +373,7 @@ fun IosAppSettingsScreen(
                     },
                     onClick = { menu = true },
                 )
+                IosCaptionRow(stringResource(powerMode.summaryRes))
             }
         }
         if (extras != null) {
