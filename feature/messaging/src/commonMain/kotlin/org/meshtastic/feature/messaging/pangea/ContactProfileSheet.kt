@@ -30,9 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,9 +107,20 @@ fun ContactProfileSheet(
     val scope = rememberCoroutineScope()
     val code = PangeaCode.code(num)
     val c = Ios.colors
-    // Closing the sheet saves a changed nickname, as on iOS.
+    // The nickname as it was last loaded or saved here, to tell an edit from an untouched field.
+    var loadedNickname by rememberSaveable(num) { mutableStateOf(profile?.nickname.orEmpty()) }
+    // Only an edit made here is saved, so opening a profile doesn't create a record and an untouched field doesn't
+    // undo a change made elsewhere.
+    val saveNickname by rememberUpdatedState {
+        ProfileRules.nicknameEdit(typed = nickname, loaded = loadedNickname, stored = profile?.nickname)?.let { edit ->
+            viewModel.setNickname(num, edit)
+            loadedNickname = edit
+        }
+    }
+    // Done, a swipe down, Back, or the sheet going away for any other reason all keep a typed nickname, as on iOS.
+    DisposableEffect(num) { onDispose { saveNickname() } }
     val close = {
-        if (nickname != profile?.nickname.orEmpty()) viewModel.setNickname(num, nickname)
+        saveNickname()
         onDismiss()
     }
 

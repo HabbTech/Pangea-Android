@@ -70,6 +70,11 @@ data class DataPacket(
      * when the ack arrives, not when the packet is sent, so it stays absent for anything still enroute.
      */
     var ackProofStatus: Int = 0,
+    /**
+     * Pangea: a direct message that arrived without encryption from someone whose key the phone holds, so who sent it
+     * can't be confirmed (see `SenderTrust`). Decided when it arrives and kept with it.
+     */
+    var unconfirmedSender: Boolean = false,
 ) {
 
     /** If there was an error with this message, this string describes what was wrong. */

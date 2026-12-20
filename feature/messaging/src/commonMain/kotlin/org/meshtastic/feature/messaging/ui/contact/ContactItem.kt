@@ -59,6 +59,7 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.archived_channel
 import org.meshtastic.core.resources.contact_draft_prefix
 import org.meshtastic.core.resources.contact_pinned
+import org.meshtastic.core.resources.pangea_unverified_message
 import org.meshtastic.core.ui.component.PangeaAvatar
 import org.meshtastic.core.ui.component.SecurityIcon
 import org.meshtastic.core.ui.component.rememberAvatarBitmap
@@ -208,10 +209,10 @@ private fun ChatMetadata(contact: Contact, modifier: Modifier = Modifier) {
         val hasDraft = contact.draft.isNotBlank()
         Text(
             text =
-            if (hasDraft) {
-                stringResource(Res.string.contact_draft_prefix, contact.draft)
-            } else {
-                contact.lastMessageText.orEmpty()
+            when {
+                hasDraft -> stringResource(Res.string.contact_draft_prefix, contact.draft)
+                contact.lastMessageUnconfirmed -> stringResource(Res.string.pangea_unverified_message)
+                else -> contact.lastMessageText.orEmpty()
             },
             modifier = Modifier.weight(1f).semantics { isSensitiveData = true },
             style = Ios.type.subheadline,

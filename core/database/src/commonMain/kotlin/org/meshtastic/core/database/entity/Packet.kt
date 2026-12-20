@@ -74,6 +74,7 @@ data class PacketEntity(
             transportMechanism = data.transportMechanism,
             xeddsaSigned = data.xeddsaSigned,
             ackProofStatus = data.ackProofStatus,
+            unconfirmedSender = data.unconfirmedSender,
             translatedText = translatedText,
             showTranslated = showTranslated,
         )

@@ -91,6 +91,110 @@ object ProfileRules {
     /** A group download belongs to the group it was asked in: its identity must still be what that slot holds now. */
     fun isSameGroup(askedIn: String?, now: String?): Boolean = askedIn != null && askedIn == now
 
+    /**
+     * Whether a card heard in a group may be kept for the node number it came under (Pangea-Apple `acceptsGroupCard`).
+     * Anyone with a group's key can send under any node number, so the group speaks only for its members, and never for
+     * someone whose card has to come from their own key: one whose card already came privately, a saved contact, or
+     * someone I have private messages with (a stock Meshtastic contact never sends a card at all).
+     *
+     * [memberEvidence] is what a channel can show of membership: they posted in it, their card was already kept from it
+     * ([keptCardInGroup]), or the card answers mine, which just went to it ([answersMyCard]). That last one lets a
+     * newcomer take the members' cards back, though none of their earlier posts reached the newcomer. It also means
+     * that for a short while after my card goes to a group, anyone holding its key can get a card kept under a number
+     * that is none of the three above.
+     */
+    fun acceptsGroupCard(
+        cardCamePrivately: Boolean,
+        savedContact: Boolean,
+        privateChat: Boolean,
+        memberEvidence: Boolean,
+    ): Boolean = !cardCamePrivately && !savedContact && !privateChat && memberEvidence
+
+    /**
+     * How long after my card goes to a group a card heard there counts as a member's card back: their reply delay, the
+     * spacing behind whatever else they had queued, and a few hops.
+     */
+    const val GROUP_CARD_BACK_WINDOW_MILLIS = 180_000L
+
+    /**
+     * A group card heard soon after my own card went to that group is taken as a member's card back. False before I've
+     * sent one there, once the window has passed, or when the clock now reads earlier than the send.
+     */
+    fun answersMyCard(lastSentMillis: Long?, nowMillis: Long): Boolean {
+        val since = nowMillis - (lastSentMillis ?: return false)
+        return since in 0..GROUP_CARD_BACK_WINDOW_MILLIS
+    }
+
+    /**
+     * Their card was already taken from this same group, so they counted as a member then. Keeps them one after their
+     * posts are pruned or the chat is cleared.
+     */
+    fun keptCardInGroup(stored: ContactProfile?, groupKey: String?): Boolean =
+        stored?.cardSource == CardSource.GROUP && isSameGroup(askedIn = stored.lastGroupKey, now = groupKey)
+
+    /**
+     * Whether a message heard on a group's channel shows its sender is in the group: one to the whole group that they
+     * wrote. A reaction isn't one (it takes a tap on someone else's message, not a word of their own), and nor is a
+     * message addressed to one person that merely travelled on that channel.
+     */
+    fun countsAsGroupPost(to: Long, isReaction: Boolean): Boolean = to == BROADCAST && !isReaction
+
+    /**
+     * Most people kept who are only a card that arrived: not saved to Contacts and with no nickname. Cards come from
+     * anyone with a private key to us or in one of our groups, and every one is kept and the whole file rewritten on
+     * each, so without a limit a flood of cards from made-up numbers grows it for good.
+     */
+    const val MAX_CARD_ONLY_PROFILES = 500
+
+    /**
+     * The card-only people past [cap], in the order they go. [keeping] counts towards the limit but is never among
+     * them.
+     *
+     * Cards heard in a group go first: anyone with the group's key could have sent one. A card that came privately is
+     * what stops a group card from putting another name on that person, so those go only once no group card is left,
+     * and a flood of group cards can't push one out. Within each, the card that came longest ago goes first, and by
+     * number when the times are the same, so the same cards go every time.
+     */
+    fun cardOnlyOverflow(
+        contacts: Map<Long, ContactProfile>,
+        cap: Int = MAX_CARD_ONLY_PROFILES,
+        keeping: Long? = null,
+    ): List<Long> {
+        val cardOnly = contacts.filter { !it.value.isContact && it.value.nickname == null }
+        val overage = cardOnly.size - cap
+        if (overage <= 0) return emptyList()
+        return cardOnly
+            .filter { it.key != keeping }
+            .entries
+            .sortedWith(
+                compareBy<Map.Entry<Long, ContactProfile>> { it.value.cardSource == CardSource.DIRECT }
+                    .thenBy { it.value.cardReceivedAt ?: Long.MAX_VALUE }
+                    .thenBy { it.key },
+            )
+            .take(overage)
+            .map { it.key }
+    }
+
+    /** The nickname, then the name they chose in Pangea. Null when there's neither. */
+    fun chosenName(contact: ContactProfile): String? {
+        contact.nickname
+            ?.takeIf { !it.isBlankName }
+            ?.let {
+                return it
+            }
+        return contact.card?.displayName?.let(ProfileCard::cleanName)?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * The nickname to save from a profile's field, or null when there's nothing to save: only an edit made there that
+     * the store doesn't already have, so opening a profile doesn't create a record and an untouched field doesn't undo
+     * a change made elsewhere. [loaded] is the nickname as the field last loaded or saved it.
+     */
+    fun nicknameEdit(typed: String, loaded: String, stored: String?): String? {
+        val trimmed = typed.trim()
+        return trimmed.takeIf { it != loaded && it != stored.orEmpty() }
+    }
+
     /** Whether a group card for someone whose card came privately is worth asking them about. */
     fun asksForCard(heard: ProfileCard, stored: ProfileCard?, canReachDirectly: Boolean): Boolean =
         canReachDirectly && heard != stored

@@ -31,6 +31,7 @@ import org.koin.core.annotation.Single
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.database.getDatabaseDirectory
 import org.meshtastic.core.database.getFileSystem
+import org.meshtastic.core.model.pangea.AvatarFormat
 import org.meshtastic.core.model.pangea.CardSource
 import org.meshtastic.core.model.pangea.ChatIcon
 import org.meshtastic.core.model.pangea.ContactProfile
@@ -40,8 +41,10 @@ import org.meshtastic.core.model.pangea.PangeaCode
 import org.meshtastic.core.model.pangea.PangeaWire
 import org.meshtastic.core.model.pangea.ProfileCard
 import org.meshtastic.core.model.pangea.ProfileLedger
+import org.meshtastic.core.model.pangea.ProfileRules
 import org.meshtastic.core.model.pangea.SavedProfiles
 import org.meshtastic.core.model.pangea.cleanedName
+import org.meshtastic.core.model.pangea.isBlankName
 import org.meshtastic.core.repository.PangeaProfileStore
 import org.meshtastic.core.repository.PhotoChange
 import kotlin.concurrent.Volatile
@@ -101,7 +104,16 @@ open class PangeaProfileFiles(private val fileSystem: FileSystem, private val fo
             return
         }
         _me.value = saved.me.copy(emoji = ProfileCard.cleanEmoji(saved.me.emoji))
-        _contacts.value = saved.contacts.mapValues { (_, profile) -> profile.copy(card = profile.card?.cleaned) }
+        // Cards saved before arrival times were kept have none. They're all dated now, once, at this load, so that
+        // past the limit they go in order with everyone else's instead of never going.
+        val stamp = nowMillis
+        _contacts.value =
+            saved.contacts.mapValues { (_, profile) ->
+                profile.copy(
+                    card = profile.card?.cleaned,
+                    cardReceivedAt = profile.cardReceivedAt ?: stamp.takeIf { profile.card != null },
+                )
+            }
         groupSends = saved.groupSends
         ledger = saved.ledger
         _chatIcons.value = saved.chatIcons.filter { ProfileCard.cleanEmoji(it.value.emoji).isNotEmpty() }
@@ -168,29 +180,64 @@ open class PangeaProfileFiles(private val fileSystem: FileSystem, private val fo
     override fun photoData(num: Long): ByteString? {
         val profile = _contacts.value[num] ?: return null
         if (profile.savedPhotoVersion == 0L) return null
-        return readBytes(photoPath(num.toString()))
+        // A photo saved before formats were checked is checked here too, so it's simply not shown.
+        return readBytes(photoPath(num.toString()))?.takeIf { AvatarFormat.isAcceptable(it.toByteArray()) }
     }
 
     /**
      * [channel] is the group it was heard in, or null for a private (PKI) card. Returns false when it was ignored:
-     * anyone in a group can send a card in someone else's name, so a group card never replaces a private one.
+     * anyone in a group can send a card in someone else's name, so a group card never replaces one that came privately
+     * from their key, and never names a saved contact. Who else a group may name is [ProfileRules.acceptsGroupCard].
+     * It's also ignored when it would be the first to go past the limit itself ([ProfileRules.cardOnlyOverflow]): a
+     * group card from a made-up number doesn't push out a card that came privately.
      */
-    fun receivedCard(card: ProfileCard, from: Long, channel: Int?, groupKey: String? = null): Boolean =
-        synchronized(lock) {
-            val existing = _contacts.value[from] ?: ContactProfile()
-            if (channel != null && existing.cardSource == CardSource.DIRECT) return false
-            var profile =
-                existing.copy(card = card, cardSource = if (channel == null) CardSource.DIRECT else CardSource.GROUP)
-            if (channel != null) profile = profile.copy(lastChannel = channel, lastGroupKey = groupKey)
-            if (card.photoVersion == 0L && profile.savedPhotoVersion != 0L) {
-                // They removed their photo.
-                profile = profile.copy(savedPhotoVersion = 0)
-                runCatching { fileSystem.delete(photoPath(from.toString())) }
-            }
-            _contacts.update { it + (from to profile) }
-            save()
-            true
+    fun receivedCard(
+        card: ProfileCard,
+        from: Long,
+        channel: Int?,
+        groupKey: String? = null,
+        now: Long = nowMillis,
+    ): Boolean = synchronized(lock) {
+        val previous = _contacts.value[from]
+        val existing = previous ?: ContactProfile()
+        if (channel != null && (existing.cardSource == CardSource.DIRECT || existing.isContact)) return false
+        var profile =
+            existing.copy(
+                card = card,
+                cardSource = if (channel == null) CardSource.DIRECT else CardSource.GROUP,
+                cardReceivedAt = now,
+            )
+        if (channel != null) profile = profile.copy(lastChannel = channel, lastGroupKey = groupKey)
+        // Put in the same order as everyone else's: if it's the one to go, what was there stays.
+        if (from in ProfileRules.cardOnlyOverflow(_contacts.value + (from to profile))) {
+            Logger.i { "👤 [Profiles] A card past the limit would have been the first to go; not kept" }
+            return false
         }
+        if (card.photoVersion == 0L && profile.savedPhotoVersion != 0L) {
+            // They removed their photo.
+            profile = profile.copy(savedPhotoVersion = 0)
+            runCatching { fileSystem.delete(photoPath(from.toString())) }
+        }
+        _contacts.update { it + (from to profile) }
+        pruneCardOnlyProfiles(keeping = from)
+        save()
+        true
+    }
+
+    /**
+     * Drops the card-only people beyond the limit, with their photos. Saved contacts and nicknames always stay, and so
+     * does [keeping], the card just taken.
+     */
+    private fun pruneCardOnlyProfiles(keeping: Long) {
+        val oldest = ProfileRules.cardOnlyOverflow(_contacts.value, keeping = keeping)
+        if (oldest.isEmpty()) return
+        _contacts.update { it - oldest.toSet() }
+        oldest.forEach { runCatching { fileSystem.delete(photoPath(it.toString())) } }
+        Logger.i { "👤 [Profiles] Dropped the ${oldest.size} oldest card(s) past the limit" }
+    }
+
+    /** When my card last went to this group, if it has. */
+    fun lastGroupSend(key: String): Long? = groupSends[key]?.epochMillis
 
     fun savePhoto(data: ByteString, version: Long, num: Long) = synchronized(lock) {
         writeBytes(photoPath(num.toString()), data)
@@ -211,7 +258,7 @@ open class PangeaProfileFiles(private val fileSystem: FileSystem, private val fo
 
     override fun setNickname(nickname: String, num: Long) = synchronized(lock) {
         val trimmed = nickname.trim()
-        mutateContact(num) { it.copy(nickname = trimmed.ifEmpty { null }) }
+        mutateContact(num) { it.copy(nickname = trimmed.takeIf { name -> !name.isBlankName }) }
         save()
     }
 
@@ -311,13 +358,11 @@ open class PangeaProfileFiles(private val fileSystem: FileSystem, private val fo
     // MARK: Names
 
     override fun name(num: Long, radioName: String?): String {
-        val profile = _contacts.value[num]
-        profile?.nickname?.let {
+        _contacts.value[num]?.let(ProfileRules::chosenName)?.let {
             return it
         }
-        val display = profile?.card?.displayName?.let(ProfileCard::cleanName).orEmpty()
-        if (display.isNotEmpty()) return display
-        if (!radioName.isNullOrEmpty()) return radioName
+        val radio = radioName?.trim()
+        if (radio != null && !radio.isBlankName) return radio
         return PangeaCode.code(num)
     }
 

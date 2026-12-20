@@ -73,6 +73,7 @@ import org.meshtastic.core.resources.pangea_pin
 import org.meshtastic.core.resources.pangea_start_group
 import org.meshtastic.core.resources.pangea_tab_chats
 import org.meshtastic.core.resources.pangea_unpin
+import org.meshtastic.core.resources.pangea_unverified_message
 import org.meshtastic.core.resources.unmute
 import org.meshtastic.core.ui.component.AvatarPalette
 import org.meshtastic.core.ui.component.PangeaAvatar
@@ -307,10 +308,13 @@ private fun IosChatRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val draft = contact.draft.isNotBlank()
                         Text(
-                            if (draft) {
-                                stringResource(Res.string.contact_draft_prefix, contact.draft)
-                            } else {
-                                contact.lastMessageText.orEmpty()
+                            when {
+                                draft -> stringResource(Res.string.contact_draft_prefix, contact.draft)
+
+                                // A message whose sender couldn't be confirmed isn't shown under their name.
+                                contact.lastMessageUnconfirmed -> stringResource(Res.string.pangea_unverified_message)
+
+                                else -> contact.lastMessageText.orEmpty()
                             },
                             style = Ios.type.subheadline,
                             color = c.secondaryLabel,

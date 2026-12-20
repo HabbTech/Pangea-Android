@@ -1608,6 +1608,16 @@
     <string name="pangea_legend_waypoint">Waypoint</string>
     <string name="pangea_legend_waypoint_text">A shared point of interest. Long-press the map to create one.</string>
     <string name="pangea_legend_waypoints_section">Waypoints</string>
+    <string name="pangea_link_warn_downlink">If MQTT is on, receives messages from the internet (MQTT downlink)</string>
+    <string name="pangea_link_warn_duty_cycle">Duty-cycle limit overridden: your radio may transmit more than local rules allow.</string>
+    <string name="pangea_link_warn_exact_location">Sets location shared on this channel to exact</string>
+    <string name="pangea_link_warn_fan_off">Amplifier fan turned off: a radio that has one may overheat when sending.</string>
+    <string name="pangea_link_warn_frequency_offset">Frequency offset: %1$s -&gt; %2$s. A wrong value can cut your radio off from others.</string>
+    <string name="pangea_link_warn_ignores_many">Ignores %1$d nodes: your radio will drop everything they send.</string>
+    <string name="pangea_link_warn_ignores_one">Ignores 1 node: your radio will drop everything it sends.</string>
+    <string name="pangea_link_warn_serial_only">Serial-only mode turned on: your radio will stop sending and receiving over the air.</string>
+    <string name="pangea_link_warn_tx_off">Transmit turned off: your radio will stop sending anything.</string>
+    <string name="pangea_link_warn_uplink">If MQTT is on, shares messages to the internet (MQTT uplink)</string>
     <string name="pangea_local_stats_log">Local Stats Log</string>
     <string name="pangea_logging">Logging</string>
     <string name="pangea_maker_hardware">Maker Hardware</string>
@@ -1855,6 +1865,9 @@
     <string name="pangea_unreachable_body">They might be out of range or have their radio off. Scanning their QR code, or opening a link they sent you outside the mesh, connects instantly, even from far away.</string>
     <string name="pangea_unreachable_title">Couldn't reach %1$s yet</string>
     <string name="pangea_unset">Unset</string>
+    <string name="pangea_unverified_claims">Claims to be %1$s: %2$s</string>
+    <string name="pangea_unverified_message">Unverified message</string>
+    <string name="pangea_unverified_sender">Not confirmed — sent without encryption</string>
     <string name="pangea_update_interval">Update Interval</string>
     <string name="pangea_use_symbol">Use Symbol</string>
     <string name="pangea_user_details">User Details</string>

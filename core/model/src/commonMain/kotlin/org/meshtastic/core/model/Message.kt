@@ -313,6 +313,8 @@ data class Message(
     val xeddsaSigned: Boolean = false,
     /** The radio's verdict on the ack that delivered this message (see [MeshPacket.AckProofStatus]). */
     val ackProofStatus: Int = 0,
+    /** Pangea: it came without encryption from someone whose key the phone holds, so its sender isn't confirmed. */
+    val unconfirmedSender: Boolean = false,
     /** On-device translation of [text], persisted so the user can toggle back to it without re-translating. */
     val translatedText: String? = null,
     /** Whether the bubble currently displays [translatedText] instead of [text]. */

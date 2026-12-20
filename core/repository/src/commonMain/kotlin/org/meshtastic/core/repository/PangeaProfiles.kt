@@ -90,8 +90,8 @@ interface PangeaProfileSync {
     /** Hooked into every text message I send. [toNum] is 0xFFFFFFFF for a channel message. */
     fun didSendMessage(toNum: Long, channel: Int)
 
-    /** Hooked into every text message I receive. */
-    fun didReceiveMessage(fromNum: Long, toNum: Long, channel: Int, pkiEncrypted: Boolean)
+    /** Hooked into every text message or reaction I receive. A reaction is not a post of their own. */
+    fun didReceiveMessage(fromNum: Long, toNum: Long, channel: Int, pkiEncrypted: Boolean, isReaction: Boolean = false)
 
     /** After editing my profile: refresh the people I've talked to lately. */
     fun pushUpdatedCard()

@@ -38,6 +38,7 @@ import org.meshtastic.core.model.geofence.activeWaypointPackets
 import org.meshtastic.core.model.isBroadcast
 import org.meshtastic.core.model.isFromLocal
 import org.meshtastic.core.model.isModifiableBy
+import org.meshtastic.core.model.pangea.SenderTrust
 import org.meshtastic.core.model.source
 import org.meshtastic.core.model.textMentionsNode
 import org.meshtastic.core.model.util.MeshDataMapper
@@ -78,6 +79,8 @@ import org.meshtastic.core.resources.error_duty_cycle
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.mesh_beacon_notification_body
 import org.meshtastic.core.resources.mesh_beacon_notification_title
+import org.meshtastic.core.resources.pangea_unverified_claims
+import org.meshtastic.core.resources.pangea_unverified_message
 import org.meshtastic.core.resources.unknown_username
 import org.meshtastic.core.resources.waypoint_received
 import org.meshtastic.proto.MeshBeacon
@@ -355,8 +358,18 @@ class MeshDataHandlerImpl(
         session: RadioSessionContext,
     ) {
         val decoded = packet.decoded ?: return
+        // Pangea: their radio would have encrypted a direct message to us, so one that came without encryption from
+        // someone whose key we hold is kept but marked, and a reaction that came that way isn't kept at all.
+        dataPacket.unconfirmedSender =
+            SenderTrust.isUnconfirmedDirectMessage(
+                from = packet.from.toLong() and UINT32_MASK,
+                to = packet.to.toLong() and UINT32_MASK,
+                myNodeNum = myNodeNum.toLong() and UINT32_MASK,
+                pkiEncrypted = packet.pki_encrypted == true,
+                holdsSenderKey = nodeManager.nodeDBbyNodeNum[packet.from]?.hasPKC == true,
+            )
         if (decoded.isReaction()) {
-            rememberReaction(packet, dataPacket, session)
+            if (!dataPacket.unconfirmedSender) rememberReaction(packet, dataPacket, session)
         } else {
             rememberDataPacket(dataPacket, myNodeNum, session = session)
         }
@@ -366,6 +379,7 @@ class MeshDataHandlerImpl(
                 toNum = packet.to.toLong() and UINT32_MASK,
                 channel = packet.channel,
                 pkiEncrypted = packet.pki_encrypted == true,
+                isReaction = decoded.isReaction(),
             )
         }
     }
@@ -617,6 +631,25 @@ class MeshDataHandlerImpl(
         when (dataPacket.dataType) {
             PortNum.TEXT_MESSAGE_APP.value -> {
                 val message = dataPacket.text!!
+                if (dataPacket.unconfirmedSender) {
+                    // Nothing here may present the message as theirs: a neutral title, and the name it claims in
+                    // the text, instead of a conversation notification under their name and picture.
+                    notificationManager.dispatch(
+                        Notification(
+                            title = getStringSuspend(Res.string.pangea_unverified_message),
+                            message =
+                            getStringSuspend(
+                                Res.string.pangea_unverified_claims,
+                                getSenderName(dataPacket),
+                                message,
+                            ),
+                            category = Notification.Category.Message,
+                            contactKey = contactKey,
+                            isSilent = isSilent,
+                        ),
+                    )
+                    return
+                }
                 val isBroadcast = dataPacket.destination is NodeAddress.Broadcast
                 val channelName =
                     if (isBroadcast) {

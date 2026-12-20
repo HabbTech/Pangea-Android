@@ -1572,6 +1572,16 @@ pangea_legend_routes_section
 pangea_legend_waypoint
 pangea_legend_waypoint_text
 pangea_legend_waypoints_section
+pangea_link_warn_downlink
+pangea_link_warn_duty_cycle
+pangea_link_warn_exact_location
+pangea_link_warn_fan_off
+pangea_link_warn_frequency_offset
+pangea_link_warn_ignores_many
+pangea_link_warn_ignores_one
+pangea_link_warn_serial_only
+pangea_link_warn_tx_off
+pangea_link_warn_uplink
 pangea_local_stats_log
 pangea_logging
 pangea_maker_hardware
@@ -1819,6 +1829,9 @@ pangea_unreachable
 pangea_unreachable_body
 pangea_unreachable_title
 pangea_unset
+pangea_unverified_claims
+pangea_unverified_message
+pangea_unverified_sender
 pangea_update_interval
 pangea_use_symbol
 pangea_user_details

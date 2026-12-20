@@ -16,12 +16,16 @@
  */
 package org.meshtastic.core.ui.qr
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,23 +34,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.Channel
+import org.meshtastic.core.model.pangea.ChannelLinkWarnings
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.accept
 import org.meshtastic.core.resources.add
 import org.meshtastic.core.resources.add_channels_description
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.new_channel_rcvd
+import org.meshtastic.core.resources.pangea_link_warn_downlink
+import org.meshtastic.core.resources.pangea_link_warn_duty_cycle
+import org.meshtastic.core.resources.pangea_link_warn_exact_location
+import org.meshtastic.core.resources.pangea_link_warn_fan_off
+import org.meshtastic.core.resources.pangea_link_warn_frequency_offset
+import org.meshtastic.core.resources.pangea_link_warn_ignores_many
+import org.meshtastic.core.resources.pangea_link_warn_ignores_one
+import org.meshtastic.core.resources.pangea_link_warn_serial_only
+import org.meshtastic.core.resources.pangea_link_warn_tx_off
+import org.meshtastic.core.resources.pangea_link_warn_uplink
 import org.meshtastic.core.resources.replace
 import org.meshtastic.core.resources.replace_channels_and_settings_description
 import org.meshtastic.core.ui.component.ChannelSelection
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosRow
 import org.meshtastic.core.ui.ios.IosSection
 import org.meshtastic.core.ui.ios.IosSegmentedControl
@@ -123,6 +142,8 @@ fun ScannedQrCodeDialog(
                                     wb.tx_power = channels.lora_config?.tx_power ?: 0
                                 }
                                 ?.build()
+                                // Nor may a link turn a fitted receive amplifier off: the radio's own mode stays.
+                                ?.let { ChannelLinkWarnings.keepingRadioAmplifier(it, channels.lora_config) }
                     }
                     .build()
             } else {
@@ -199,6 +220,17 @@ fun ScannedQrCodeDialog(
             }
         }
 
+    // Settings a Replace also writes that can cut the radio off or break local rules. They go first.
+    val radioWarnings =
+        remember(shouldReplace, channels, incoming) {
+            val linkConfig = incoming.lora_config
+            if (shouldReplace && linkConfig != null) {
+                ChannelLinkWarnings.forRadio(channels.lora_config ?: Channel.default.loraConfig, linkConfig)
+            } else {
+                emptyList()
+            }
+        }
+
     // iOS's sheet for a scanned channel code: Cancel and Accept in the bar, Add or Replace as a segmented control, the
     // channels in a card, and what Replace would change to the LoRa settings under them.
     IosSheet(
@@ -260,20 +292,85 @@ fun ScannedQrCodeDialog(
                             },
                             channel = channelObj,
                         )
+                        // What the link turns on for a channel it brings, which the row itself doesn't show. A
+                        // channel the radio already has, unchanged, has nothing new to say.
+                        if (channel in incoming.settings && channel !in channels.settings) {
+                            ChannelLinkWarnings.forChannel(channel).forEach { warning ->
+                                LinkWarning(stringResource(warning.label), Modifier.padding(start = 16.dp, end = 16.dp))
+                            }
+                        }
                     }
                 }
             }
 
             // Display LoRa configuration changes when in replace mode
-            if (shouldReplace && loraChanges.isNotEmpty()) {
+            if (shouldReplace && (loraChanges.isNotEmpty() || radioWarnings.isNotEmpty())) {
                 item {
                     IosSection(header = "LoRa Configuration Changes") {
+                        radioWarnings.forEach { warning ->
+                            LinkWarning(
+                                radioWarningText(warning),
+                                Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                style = Ios.type.subheadline,
+                            )
+                        }
                         loraChanges.forEach { change -> IosRow(title = change, titleStyle = Ios.type.subheadline) }
                     }
                 }
             }
         }
     }
+}
+
+/** A line of warning in the import sheet: iOS's orange triangle and what the link would do. */
+@Composable
+private fun LinkWarning(text: String, modifier: Modifier = Modifier, style: TextStyle = Ios.type.caption1) {
+    Row(
+        modifier.fillMaxWidth().padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            IosIcons.Warning,
+            contentDescription = null,
+            tint = Ios.colors.systemOrange,
+            modifier = Modifier.padding(top = 1.dp).size(14.dp),
+        )
+        Text(text, style = style, color = Ios.colors.systemOrange)
+    }
+}
+
+private val ChannelLinkWarnings.ForChannel.label: StringResource
+    get() =
+        when (this) {
+            ChannelLinkWarnings.ForChannel.MQTT_UPLINK -> Res.string.pangea_link_warn_uplink
+            ChannelLinkWarnings.ForChannel.MQTT_DOWNLINK -> Res.string.pangea_link_warn_downlink
+            ChannelLinkWarnings.ForChannel.EXACT_LOCATION -> Res.string.pangea_link_warn_exact_location
+        }
+
+@Composable
+private fun radioWarningText(warning: ChannelLinkWarnings.ForRadio): String = when (warning) {
+    ChannelLinkWarnings.ForRadio.TransmitOff -> stringResource(Res.string.pangea_link_warn_tx_off)
+
+    ChannelLinkWarnings.ForRadio.DutyCycleOverridden -> stringResource(Res.string.pangea_link_warn_duty_cycle)
+
+    is ChannelLinkWarnings.ForRadio.IgnoresNodes ->
+        if (warning.count == 1) {
+            stringResource(Res.string.pangea_link_warn_ignores_one)
+        } else {
+            stringResource(Res.string.pangea_link_warn_ignores_many, warning.count)
+        }
+
+    is ChannelLinkWarnings.ForRadio.FrequencyOffset ->
+        stringResource(
+            Res.string.pangea_link_warn_frequency_offset,
+            warning.from.toString().removeSuffix(".0"),
+            warning.to.toString().removeSuffix(".0"),
+        )
+
+    ChannelLinkWarnings.ForRadio.SerialOnly -> stringResource(Res.string.pangea_link_warn_serial_only)
+
+    ChannelLinkWarnings.ForRadio.AmplifierFanOff -> stringResource(Res.string.pangea_link_warn_fan_off)
 }
 
 @PreviewLightDark

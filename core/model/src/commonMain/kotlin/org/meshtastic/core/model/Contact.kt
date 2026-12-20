@@ -33,6 +33,11 @@ data class Contact(
     val isPinned: Boolean = false,
     /** True when this channel is no longer configured on the radio: history is kept, but nothing can be sent. */
     val isRetired: Boolean = false,
+    /**
+     * Pangea: the latest message's sender couldn't be confirmed, so the list shows "Unverified message" in place of
+     * [lastMessageText] rather than presenting it under this person's name and picture.
+     */
+    val lastMessageUnconfirmed: Boolean = false,
 )
 
 data class ContactSettings(

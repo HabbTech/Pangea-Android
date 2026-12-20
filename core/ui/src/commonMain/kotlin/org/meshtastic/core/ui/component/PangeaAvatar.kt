@@ -36,11 +36,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.meshtastic.core.model.pangea.AvatarFormat
 
 /** A photo's bytes decoded once per composition key, or null when they aren't an image this platform can draw. */
 @Composable
-fun rememberAvatarBitmap(bytes: ByteArray?): ImageBitmap? =
-    remember(bytes?.contentHashCode()) { bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
+fun rememberAvatarBitmap(bytes: ByteArray?): ImageBitmap? = remember(bytes?.contentHashCode()) {
+    // Nothing but a JPEG or an HEVC-only HEIC reaches the platform's image decoder.
+    bytes?.takeIf(AvatarFormat::isAcceptable)?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
+}
 
 /**
  * Photo, then emoji, then initials, the same way across every Pangea screen.

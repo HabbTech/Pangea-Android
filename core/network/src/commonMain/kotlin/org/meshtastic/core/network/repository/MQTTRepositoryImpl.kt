@@ -347,6 +347,12 @@ class MQTTRepositoryImpl(
     @OptIn(ExperimentalSerializationApi::class)
     private fun ProducerScope<MqttClientProxyMessage>.processMessage(msg: MqttMessage) {
         val topic = msg.topic
+        // Pangea: a real mesh message is well under a kilobyte, since the packet inside has to fit a LoRa frame.
+        // Anything far bigger can only be junk, and is dropped before it is copied or decoded.
+        if (!isWithinMqttSizeLimit(msg.payload.size)) {
+            Logger.d { "MQTT message dropped: ${msg.payload.size} bytes is past the limit" }
+            return
+        }
         val payload = msg.payload.toByteArray()
 
         if (topic.contains("/json/")) {

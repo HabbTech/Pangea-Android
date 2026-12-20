@@ -93,6 +93,7 @@ import org.meshtastic.core.resources.a11y_message_from
 import org.meshtastic.core.resources.action_show_message_status
 import org.meshtastic.core.resources.filter_message_label
 import org.meshtastic.core.resources.message_translated_label
+import org.meshtastic.core.resources.pangea_unverified_sender
 import org.meshtastic.core.resources.reply
 import org.meshtastic.core.resources.security_signed_verified
 import org.meshtastic.core.ui.component.AutoLinkText
@@ -615,6 +616,27 @@ fun MessageItem(
             onStatusClick = onStatusClick,
             modifier = Modifier.align(Alignment.End).padding(start = BUBBLE_FAR_SIDE, end = 16.dp, top = 4.dp),
         )
+    }
+
+    if (!message.fromLocal && message.unconfirmedSender) {
+        // Their radio would have encrypted this, so who sent it can't be confirmed.
+        Row(
+            modifier = Modifier.padding(start = BUBBLE_TEXT_START, end = 16.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                IosIcons.WarningFill,
+                contentDescription = null,
+                tint = ios.systemOrange,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                stringResource(Res.string.pangea_unverified_sender),
+                style = Ios.type.caption2,
+                color = ios.secondaryLabel,
+            )
+        }
     }
 
     ReactionRow(

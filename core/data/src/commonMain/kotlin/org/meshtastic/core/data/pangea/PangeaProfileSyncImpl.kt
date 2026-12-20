@@ -35,6 +35,8 @@ import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
+import org.meshtastic.core.model.pangea.AvatarFormat
+import org.meshtastic.core.model.pangea.CardSource
 import org.meshtastic.core.model.pangea.CardTarget
 import org.meshtastic.core.model.pangea.GroupInvite
 import org.meshtastic.core.model.pangea.PangeaWire
@@ -201,9 +203,31 @@ class PangeaProfileSyncImpl(
 
     private fun theyHaveMessaged(num: Long) = num in store.currentLedger.messagedMe
 
+    /** Saved to Contacts, or we've messaged privately: their card has to come from their key. */
+    private fun needsPrivateCard(num: Long): Boolean =
+        store.isContact(num) || iHaveMessaged(num) || theyHaveMessaged(num)
+
+    /** Whether a card heard on group [index] under this number may be kept. */
+    private fun mayTakeGroupCard(num: Long, index: Int): Boolean {
+        val profile = store.profile(num)
+        val key = groupKey(index)
+        return ProfileRules.acceptsGroupCard(
+            cardCamePrivately = profile?.cardSource == CardSource.DIRECT,
+            savedContact = store.isContact(num),
+            privateChat = iHaveMessaged(num) || theyHaveMessaged(num),
+            memberEvidence =
+            ProfileRules.keptCardInGroup(profile, key) ||
+                ProfileRules.answersMyCard(key?.let(store::lastGroupSend), nowMillis) ||
+                (key != null && num in store.currentLedger.groupPosters[key].orEmpty()),
+        )
+    }
+
     /** The group I last heard their card on, if I'm still in that same group. */
     private fun currentGroup(num: Long): Int? {
         val profile = store.profile(num) ?: return null
+        // A group card kept from before the group was held to acceptsGroupCard may not be theirs; its photo is not
+        // fetched from the group either.
+        if (profile.cardSource != CardSource.DIRECT && needsPrivateCard(num)) return null
         val channel = profile.lastChannel ?: return null
         val key = profile.lastGroupKey ?: return null
         return channel.takeIf { groupKey(it) == key }
@@ -258,15 +282,22 @@ class PangeaProfileSyncImpl(
         }
     }
 
-    override fun didReceiveMessage(fromNum: Long, toNum: Long, channel: Int, pkiEncrypted: Boolean) {
-        scope.launch(serial) { receivedMessage(fromNum, toNum, channel, pkiEncrypted) }
+    override fun didReceiveMessage(
+        fromNum: Long,
+        toNum: Long,
+        channel: Int,
+        pkiEncrypted: Boolean,
+        isReaction: Boolean,
+    ) {
+        scope.launch(serial) { receivedMessage(fromNum, toNum, channel, pkiEncrypted, isReaction) }
     }
 
-    private fun receivedMessage(fromNum: Long, toNum: Long, channel: Int, pkiEncrypted: Boolean) {
+    private fun receivedMessage(fromNum: Long, toNum: Long, channel: Int, pkiEncrypted: Boolean, isReaction: Boolean) {
         if (fromNum == myNum) return
         if (pkiEncrypted && toNum != ProfileRules.BROADCAST) {
             store.recordMessaged(fromNum, byMe = false)
-        } else {
+        } else if (ProfileRules.countsAsGroupPost(toNum, isReaction)) {
+            // Only a message to the whole group that they wrote shows they are in it.
             groupKey(channel)?.let { store.recordGroupPost(it, fromNum) }
         }
     }
@@ -423,14 +454,15 @@ class PangeaProfileSyncImpl(
     private fun received(card: ProfileCard, num: Long, route: ProfileRoute) {
         val accepted =
             if (route is ProfileRoute.Group) {
-                store.receivedCard(card, num, route.index, groupKey(route.index))
+                mayTakeGroupCard(num, route.index) && store.receivedCard(card, num, route.index, groupKey(route.index))
             } else {
                 store.receivedCard(card, num, null)
             }
         if (!accepted) {
-            // Their card came privately from their key, so this one can't replace it. Ask them, privately.
+            // The group can't speak for them (see ProfileRules.acceptsGroupCard). It may still mean they changed
+            // something: ask them, privately, for the real one.
             if (ProfileRules.asksForCard(card, store.profile(num)?.card, canReachDirectly(num))) {
-                Logger.i { "👤 [Profiles] Group card differs from their private one; asking them for it" }
+                Logger.i { "👤 [Profiles] Group card can't be kept; asking them for it privately" }
                 schedule(
                     ProfileOutbox.Item.CardAsk(num),
                     ProfileOutbox.Reason.ASK,
@@ -504,7 +536,8 @@ class PangeaProfileSyncImpl(
         }
         if (transfer.download.isComplete) {
             val photo = transfer.download.assemble()
-            if (photo != null && photo.size <= MAX_AVATAR_BYTES) {
+            // Only the two formats Pangea writes are kept, told by the file's own bytes before anything decodes it.
+            if (photo != null && photo.size <= MAX_AVATAR_BYTES && AvatarFormat.isAcceptable(photo.toByteArray())) {
                 endTransfer(num, saved = true)
                 store.savePhoto(photo, transfer.download.version.toLong(), num)
                 Logger.i { "👤 [Profiles] Photo received" }

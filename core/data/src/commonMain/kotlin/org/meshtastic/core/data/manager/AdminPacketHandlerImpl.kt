@@ -18,6 +18,7 @@ package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
 import org.koin.core.annotation.Single
+import org.meshtastic.core.model.pangea.SenderTrust
 import org.meshtastic.core.repository.AdminPacketHandler
 import org.meshtastic.core.repository.MeshConfigFlowManager
 import org.meshtastic.core.repository.MeshConfigHandler
@@ -43,6 +44,22 @@ class AdminPacketHandlerImpl(
         val payload = packet.decoded?.payload ?: return
         val u = AdminMessage.ADAPTER.decode(payload)
         Logger.d { "Admin message from=${packet.from} fields=${u.summarize()}" }
+        // Pangea: a reply is only acted on when it can be the node's own. See SenderTrust.acceptsAdminReply.
+        val accepted =
+            SenderTrust.acceptsAdminReply(
+                from = packet.from.toLong() and UINT32,
+                to = packet.to.toLong() and UINT32,
+                myNodeNum = myNodeNum.toLong() and UINT32,
+                madeOnRadio = packet.transport_mechanism == MeshPacket.TransportMechanism.TRANSPORT_INTERNAL,
+                viaMqtt = packet.via_mqtt == true,
+                pkiEncrypted = packet.pki_encrypted == true,
+                packetKey = packet.public_key,
+                storedKey = nodeManager.nodeDBbyNodeNum[packet.from]?.user?.public_key,
+            )
+        if (!accepted) {
+            Logger.w { "Admin reply from=${packet.from} not taken: it isn't sealed with that node's key" }
+            return
+        }
         // Firmware embeds the session_passkey in every admin response. A missing (default-empty)
         // field must not reset stored state, so only record refreshes when bytes arrived.
         val incomingPasskey = u.session_passkey
@@ -77,6 +94,8 @@ class AdminPacketHandlerImpl(
         }
     }
 }
+
+private const val UINT32 = 0xFFFFFFFFL
 
 /** Returns a short summary of the non-null admin message fields for logging. */
 private fun AdminMessage.summarize(): String = buildList {

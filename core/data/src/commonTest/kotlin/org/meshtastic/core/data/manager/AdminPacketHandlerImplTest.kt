@@ -17,11 +17,14 @@
 package org.meshtastic.core.data.manager
 
 import dev.mokkery.MockMode
+import dev.mokkery.answering.returns
+import dev.mokkery.every
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
+import org.meshtastic.core.model.Node
 import org.meshtastic.core.repository.MeshConfigFlowManager
 import org.meshtastic.core.repository.MeshConfigHandler
 import org.meshtastic.core.repository.NodeManager
@@ -36,6 +39,7 @@ import org.meshtastic.proto.HardwareModel
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.PortNum
+import org.meshtastic.proto.User
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
@@ -53,6 +57,7 @@ class AdminPacketHandlerImplTest {
 
     @BeforeTest
     fun setUp() {
+        every { nodeManager.nodeDBbyNodeNum } returns emptyMap()
         handler =
             AdminPacketHandlerImpl(
                 nodeManager = nodeManager,
@@ -62,11 +67,23 @@ class AdminPacketHandlerImplTest {
             )
     }
 
-    private fun makePacket(from: Int, adminMessage: AdminMessage): MeshPacket {
+    private val remoteKey = ByteString.of(*ByteArray(32) { 0x2B })
+
+    /** A reply as the radio hands it over: its own made on the radio, a remote node's sealed with that node's key. */
+    private fun makePacket(from: Int, adminMessage: AdminMessage, sealed: Boolean = true): MeshPacket {
         val payload = adminMessage.encode().toByteString()
+        if (from != myNodeNum) {
+            every { nodeManager.nodeDBbyNodeNum } returns
+                mapOf(from to Node(num = from, user = User.Builder().also { it.public_key = remoteKey }.build()))
+        }
         return MeshPacket.Builder()
             .also { wb ->
                 wb.from = from
+                wb.to = myNodeNum
+                if (from != myNodeNum && sealed) {
+                    wb.pki_encrypted = true
+                    wb.public_key = remoteKey
+                }
                 wb.decoded =
                     Data.Builder()
                         .also { wb ->
@@ -100,6 +117,31 @@ class AdminPacketHandlerImplTest {
 
         handle(packet)
         // recordSession should NOT be called for empty passkey
+    }
+
+    @Test
+    fun `a remote reply that is not sealed with the node's key is dropped`() {
+        val passkey = ByteString.of(9, 9, 9, 9)
+        val adminMsg = AdminMessage.Builder().also { wb -> wb.session_passkey = passkey }.build()
+
+        handle(makePacket(99999, adminMsg, sealed = false))
+
+        verify(mode = dev.mokkery.verify.VerifyMode.not) { sessionManager.recordSession(any(), any()) }
+    }
+
+    @Test
+    fun `a reply under our own number that came over the air is dropped`() {
+        val passkey = ByteString.of(9, 9, 9, 9)
+        val adminMsg = AdminMessage.Builder().also { wb -> wb.session_passkey = passkey }.build()
+        val heard =
+            makePacket(myNodeNum, adminMsg)
+                .newBuilder()
+                .also { it.transport_mechanism = MeshPacket.TransportMechanism.TRANSPORT_LORA }
+                .build()
+
+        handle(heard)
+
+        verify(mode = dev.mokkery.verify.VerifyMode.not) { sessionManager.recordSession(any(), any()) }
     }
 
     // ---------- get_config_response ----------

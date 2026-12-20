@@ -64,6 +64,12 @@ data class ContactProfile(
     val isContact: Boolean = false,
     /** Their radio name when they were saved, to show while the radio doesn't know them. */
     val contactName: String? = null,
+    /**
+     * When their card last arrived (epoch milliseconds), so the oldest go first past
+     * [ProfileRules.MAX_CARD_ONLY_PROFILES]. A card saved before this was kept is dated once, at the first load after
+     * the update.
+     */
+    val cardReceivedAt: Long? = null,
 ) {
     /** A photo is waiting that the user hasn't downloaded or dismissed. */
     val hasPhotoOffer: Boolean
