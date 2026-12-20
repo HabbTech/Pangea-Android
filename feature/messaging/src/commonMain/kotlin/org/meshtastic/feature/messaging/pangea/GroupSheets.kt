@@ -19,8 +19,11 @@ package org.meshtastic.feature.messaging.pangea
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -130,6 +133,9 @@ private fun InviteCard(item: PendingGroupInvite, sender: String, onJoin: () -> U
     }
 }
 
+/** An iPhone's home-indicator area, the least room a sheet's last button leaves under it. */
+private val HomeIndicatorArea = 34.dp
+
 /** Name a new group; it gets a fresh private key and the first free slot. */
 @Suppress("ViewModelForwarding", "ModifierMissing")
 @Composable
@@ -144,9 +150,15 @@ fun NewGroupDialog(viewModel: PangeaChatsViewModel, onCreate: (String) -> Unit, 
         Column(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = IosInset),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            // iOS: `VStack(spacing: 20)`, the symbol 24 pt down.
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Icon(IosIcons.PersonThreeFill, contentDescription = null, tint = c.tint, modifier = Modifier.size(80.dp))
+            Icon(
+                IosIcons.PersonThreeFill,
+                contentDescription = null,
+                tint = c.tint,
+                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).size(width = 85.dp, height = 42.5.dp),
+            )
             IosTextField(
                 value = name,
                 onValueChange = { name = it.clampedUtf8(GroupInvite.MAX_NAME_BYTES) },
@@ -155,21 +167,25 @@ fun NewGroupDialog(viewModel: PangeaChatsViewModel, onCreate: (String) -> Unit, 
                 containerColor = c.secondaryFill,
                 textAlign = TextAlign.Center,
                 textStyle = Ios.type.title3,
-                modifier = Modifier.height(56.dp),
+                modifier = Modifier.height(57.dp),
             )
             Text(
                 stringResource(Res.string.pangea_group_name_rules),
                 style = Ios.type.footnote,
                 color = c.secondaryLabel,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp),
             )
         }
+        // 16 pt above an iPhone's home-indicator area, as the sheet's button sits on iOS.
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val underButton = 16.dp + (HomeIndicatorArea - navigationBar).coerceAtLeast(0.dp)
         IosButton(
             text = stringResource(Res.string.pangea_create_group),
             onClick = { viewModel.createGroup(name) { index -> onCreate(viewModel.groupContactKey(index)) } },
             enabled = name.isNotBlank(),
             large = true,
-            modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = underButton),
         )
     }
     GroupErrorDialog(viewModel)

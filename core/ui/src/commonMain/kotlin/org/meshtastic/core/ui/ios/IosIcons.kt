@@ -156,29 +156,41 @@ object IosIcons {
         }
     }
 
-    /** `person.3.fill`: New Group. One figure in front and one each side, a little smaller. */
+    /**
+     * `person.3.fill`: New Group. Traced from the iPhone's: three oval heads over low domed shoulders, the middle
+     * figure in front. It is twice as wide as it is tall, so it has a 24 × 12 frame: size it with a 2:1 box.
+     */
     val PersonThreeFill: ImageVector by lazy {
-        icon("ios.personThreeFill") {
-            filled {
-                circle(12f, 8.2f, 3.1f)
-                moveTo(6.4f, 19.2f)
-                curveTo(6.4f, 15.4f, 8.8f, 13.2f, 12f, 13.2f)
-                curveTo(15.2f, 13.2f, 17.6f, 15.4f, 17.6f, 19.2f)
-                close()
-                circle(4.6f, 9.6f, 2.3f)
-                moveTo(0.6f, 19.2f)
-                curveTo(0.6f, 16.2f, 2.3f, 14.4f, 4.7f, 14.4f)
-                curveTo(5.6f, 14.4f, 6.3f, 14.7f, 6.9f, 15.1f)
-                curveTo(5.6f, 16.1f, 5f, 17.5f, 5f, 19.2f)
-                close()
-                circle(19.4f, 9.6f, 2.3f)
-                moveTo(23.4f, 19.2f)
-                curveTo(23.4f, 16.2f, 21.7f, 14.4f, 19.3f, 14.4f)
-                curveTo(18.4f, 14.4f, 17.7f, 14.7f, 17.1f, 15.1f)
-                curveTo(18.4f, 16.1f, 19f, 17.5f, 19f, 19.2f)
-                close()
+        ImageVector.Builder("ios.personThreeFill", 48.dp, 24.dp, PERSON_THREE_WIDTH, PERSON_THREE_HEIGHT)
+            .apply {
+                filled {
+                    oval(12f, 3.13f, 2.42f, 2.63f)
+                    moveTo(6.9f, 10.55f)
+                    curveTo(6.9f, 8.6f, 9f, 6.9f, 12f, 6.9f)
+                    curveTo(15f, 6.9f, 17.1f, 8.6f, 17.1f, 10.55f)
+                    curveTo(17.1f, 11.1f, 16.75f, 11.4f, 16.25f, 11.4f)
+                    lineTo(7.75f, 11.4f)
+                    curveTo(7.25f, 11.4f, 6.9f, 11.1f, 6.9f, 10.55f)
+                    close()
+                    oval(5.04f, 3.6f, 2.13f, 2.28f)
+                    moveTo(0.6f, 10.55f)
+                    curveTo(0.6f, 8.5f, 2.4f, 6.9f, 5f, 6.9f)
+                    curveTo(6f, 6.9f, 6.9f, 7.15f, 7.6f, 7.55f)
+                    curveTo(6.7f, 8.4f, 6.2f, 9.6f, 6.25f, 11.4f)
+                    lineTo(1.45f, 11.4f)
+                    curveTo(0.95f, 11.4f, 0.6f, 11.1f, 0.6f, 10.55f)
+                    close()
+                    oval(18.96f, 3.6f, 2.13f, 2.28f)
+                    moveTo(23.4f, 10.55f)
+                    curveTo(23.4f, 8.5f, 21.6f, 6.9f, 19f, 6.9f)
+                    curveTo(18f, 6.9f, 17.1f, 7.15f, 16.4f, 7.55f)
+                    curveTo(17.3f, 8.4f, 17.8f, 9.6f, 17.75f, 11.4f)
+                    lineTo(22.55f, 11.4f)
+                    curveTo(23.05f, 11.4f, 23.4f, 11.1f, 23.4f, 10.55f)
+                    close()
+                }
             }
-        }
+            .build()
     }
 
     /** `ellipsis`: a top bar's More menu. */
@@ -3179,6 +3191,16 @@ object IosIcons {
                 circle(20.6f, 19.2f, 1.1f)
             }
         }
+    }
+
+    private const val PERSON_THREE_WIDTH = 24f
+    private const val PERSON_THREE_HEIGHT = 12f
+
+    private fun PathBuilder.oval(cx: Float, cy: Float, rx: Float, ry: Float) {
+        moveTo(cx - rx, cy)
+        arcTo(rx, ry, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx + rx, y1 = cy)
+        arcTo(rx, ry, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx - rx, y1 = cy)
+        close()
     }
 
     /** How strong iOS draws the disc of a hierarchical `.circle.fill` symbol under its mark. */
