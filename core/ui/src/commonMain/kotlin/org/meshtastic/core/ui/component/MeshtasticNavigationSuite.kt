@@ -207,7 +207,8 @@ fun MeshtasticNavigationSuite(
             ) {
                 if (pill != null) {
                     RadioStatusPill(pill, onPair = openPairRadio)
-                    Spacer(Modifier.height(10.dp))
+                    // 9 pt between the pill and the tab bar on the iPhone (the pill's own edge adds the rest here).
+                    Spacer(Modifier.height(6.dp))
                 }
                 IosTabBar(
                     tabs = tabs,
