@@ -16,19 +16,15 @@
  */
 package org.meshtastic.core.ui.component
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.PaneExpansionState
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldScope
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
@@ -45,7 +41,6 @@ import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
-import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import co.touchlab.kermit.Logger
 import org.meshtastic.core.navigation.MultiBackstack
@@ -116,20 +111,40 @@ fun MeshtasticNavDisplay(
             paneExpansionDragHandle = { state -> PaneExpansionDragHandle(state) },
         )
 
+    // Side-by-side panes only where the window has room for two. On a phone every destination is its own page, so the
+    // display's own transitions move it (inside a pane scaffold the scaffold's Material motion would run instead, and
+    // a chat would not slide in over the chat list as it does on an iPhone).
+    val splitsHorizontally = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).maxHorizontalPartitions > 1
+    val sceneStrategies =
+        remember(splitsHorizontally, listDetailSceneStrategy, supportingPaneSceneStrategy) {
+            if (splitsHorizontally) {
+                listOf(DialogSceneStrategy(), listDetailSceneStrategy, supportingPaneSceneStrategy)
+            } else {
+                listOf(DialogSceneStrategy())
+            }
+        }
+
     val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
     val vmStoreDecorator = rememberViewModelStoreNavEntryDecorator<NavKey>()
 
+    // Pages move as an iPhone's do: a push slides in over the page before it, a pop slides back out, and a change of
+    // tab fades. The motion holder is told about the stack before the display reads it.
+    val motion = remember { IosNavMotion() }
+    motion.observe(backStack)
+
     // Innermost, so each destination keeps its own large-title state inside its saveable scope (iOS's collapsing
-    // titles: IosLargeTitleScope).
-    val largeTitleDecorator = remember { NavEntryDecorator<NavKey> { entry -> IosLargeTitleScope { entry.Content() } } }
+    // titles: IosLargeTitleScope), and dims while another page covers it.
+    val largeTitleDecorator =
+        remember(motion, backStack) {
+            NavEntryDecorator<NavKey> { entry ->
+                IosUnderPageDim(motion, backStack, entry.contentKey) { IosLargeTitleScope { entry.Content() } }
+            }
+        }
 
     val activeDecorators =
         remember(backStack, saveableDecorator, vmStoreDecorator, largeTitleDecorator) {
             listOf(saveableDecorator, vmStoreDecorator, largeTitleDecorator)
         }
-
-    // Fades are alpha, not movement, so they follow the theme's effects spec rather than a spatial one.
-    val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     SharedTransitionLayout {
         NavDisplay(
@@ -144,11 +159,11 @@ fun MeshtasticNavDisplay(
                     }
                 },
             // NavDisplay falls back to SinglePaneSceneStrategy automatically when none of these compute a Scene.
-            sceneStrategies = listOf(DialogSceneStrategy(), listDetailSceneStrategy, supportingPaneSceneStrategy),
+            sceneStrategies = sceneStrategies,
             sharedTransitionScope = this@SharedTransitionLayout,
-            transitionSpec = meshtasticTransitionSpec(fadeSpec),
-            popTransitionSpec = meshtasticTransitionSpec(fadeSpec),
-            predictivePopTransitionSpec = meshtasticPredictivePopTransitionSpec(fadeSpec),
+            transitionSpec = iosTransitionSpec(motion),
+            popTransitionSpec = iosPopTransitionSpec(motion),
+            predictivePopTransitionSpec = iosPredictivePopTransitionSpec(),
             modifier = modifier,
         )
     }
@@ -185,18 +200,4 @@ internal class ScreenViewTracker(private val analytics: PlatformAnalytics) {
         activeName?.let { analytics.stopScreenView(key = it) }
         activeName = null
     }
-}
-
-/** Shared crossfade [ContentTransform] used for both forward and pop navigation. */
-private fun meshtasticTransitionSpec(
-    fadeSpec: FiniteAnimationSpec<Float>,
-): AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
-    ContentTransform(fadeIn(animationSpec = fadeSpec), fadeOut(animationSpec = fadeSpec))
-}
-
-/** Crossfade transition for predictive back gestures (Android 14+). */
-private fun meshtasticPredictivePopTransitionSpec(
-    fadeSpec: FiniteAnimationSpec<Float>,
-): AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = {
-    ContentTransform(fadeIn(animationSpec = fadeSpec), fadeOut(animationSpec = fadeSpec))
 }

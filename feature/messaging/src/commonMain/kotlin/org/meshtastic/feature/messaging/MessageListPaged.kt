@@ -291,7 +291,11 @@ private fun MessageListPagedContent(
 
                 if (message != null) {
                     val isFirstUnread = state.hasUnreadMessages && unreadDividerIndex == index
-                    val itemModifier = if (enableAnimations) Modifier.animateItem() else Modifier
+                    // Rows glide to their new place when one arrives or goes, but do not fade in: on the iPhone app a
+                    // chat
+                    // is all there as its page slides in.
+                    val itemModifier =
+                        if (enableAnimations) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier
                     // The time goes above a message that came more than an hour after the one before it, as on
                     // the iPhone app. The oldest loaded message has none, so nothing moves as pages arrive.
                     val showsTime = showsTimeAbove(visuallyPrevMessage?.displayTime, message.displayTime)

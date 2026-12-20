@@ -22,7 +22,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme.Companion.expressive
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import co.touchlab.kermit.Logger
 import org.meshtastic.core.ui.ios.IosHighlight
+import org.meshtastic.core.ui.ios.IosMotionScheme
 import org.meshtastic.core.ui.ios.LocalIosColors
 import org.meshtastic.core.ui.ios.LocalIosTypography
 import org.meshtastic.core.ui.ios.interFontFamily
@@ -169,7 +169,7 @@ fun AppTheme(
         }
     }
 
-    MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography, motionScheme = expressive()) {
+    MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography, motionScheme = IosMotionScheme) {
         // iOS's touch feedback everywhere: a dimming wash while pressed, no Material ripple.
         CompositionLocalProvider(
             LocalIosColors provides iosColors,

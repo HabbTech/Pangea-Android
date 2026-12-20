@@ -19,6 +19,8 @@
 package org.meshtastic.core.ui.ios
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -29,16 +31,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,8 +57,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.sin
 
 /** One tab of the floating tab bar. [icon] draws in [tint]; [badge] shows a red count when above zero. */
 class IosTab(val key: Any, val label: String, val badge: Int = 0, val icon: @Composable (tint: Color) -> Unit)
@@ -57,7 +73,8 @@ val IosTabBarHeight = 62.dp
 
 /**
  * The iOS 26 floating tab bar: a glass capsule of tabs, the selected one on a grey pill and drawn in the tint. Tapping
- * the selected tab again calls [onSelect] too, so screens can pop to the top as on iOS.
+ * the selected tab again calls [onSelect] too, so screens can pop to the top as on iOS. The pill is one shape that
+ * glides from tab to tab on a soft spring, stretching a little on the way, as the iPhone's does.
  *
  * The geometry is the iPhone app's, measured on its screenshots: the bar is 360 pt wide with five tabs and 274 pt with
  * three, each tab's pill is as wide as its label needs (never under 73 pt, or 93 pt with three tabs), and the tabs'
@@ -67,6 +84,13 @@ val IosTabBarHeight = 62.dp
 fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, modifier: Modifier = Modifier) {
     val c = Ios.colors
     val minPill = if (tabs.size > 3) MIN_PILL_NARROW else MIN_PILL_WIDE
+    val selectedIndex = tabs.indexOfFirst { it.key == selected }
+    // Where the pill is, in tabs: 1.4 is two fifths of the way from the second tab to the third.
+    val pillAt = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
+    LaunchedEffect(selectedIndex) { if (selectedIndex >= 0) pillAt.animateTo(selectedIndex.toFloat(), PillGlide) }
+    // Each tab's left edge and width in the bar, written by the layout below and read when drawing the pill.
+    var tabBounds by remember { mutableStateOf(emptyList<Pair<Float, Float>>()) }
+    val pillColor = c.chromeSelected
     Layout(
         content = {
             tabs.forEach { tab ->
@@ -74,7 +98,6 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
                 val tint by animateColorAsState(if (isSelected) c.tint else c.label, label = "iosTabTint")
                 Box(
                     Modifier.clip(CircleShape)
-                        .background(if (isSelected) c.chromeSelected else Color.Transparent)
                         .iosPressable(role = Role.Tab) { onSelect(tab) }
                         .semantics {
                             this.selected = isSelected
@@ -102,7 +125,10 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
             .height(IosTabBarHeight)
             .shadow(18.dp, CircleShape, ambientColor = c.chromeShadow, spotColor = c.chromeShadow)
             .clip(CircleShape)
-            .background(c.chrome),
+            .background(c.chrome)
+            .drawBehind {
+                if (selectedIndex >= 0 && tabBounds.size == tabs.size) drawPill(pillAt.value, tabBounds, pillColor)
+            },
     ) { measurables, constraints ->
         val pad = BAR_PADDING.roundToPx()
         val height = constraints.maxHeight
@@ -116,10 +142,45 @@ fun IosTabBar(tabs: List<IosTab>, selected: Any?, onSelect: (IosTab) -> Unit, mo
             val first = pad + placeables.first().width / 2f
             val last = width - pad - placeables.last().width / 2f
             val step = if (placeables.size > 1) (last - first) / (placeables.size - 1) else 0f
-            placeables.forEachIndexed { i, p -> p.placeRelative((first + step * i - p.width / 2f).toInt(), pad) }
+            val lefts = placeables.mapIndexed { i, p -> (first + step * i - p.width / 2f).toInt() }
+            placeables.forEachIndexed { i, p -> p.placeRelative(lefts[i], pad) }
+            // The pill is drawn in the bar's own coordinates, which run from the left edge in either direction.
+            val bounds =
+                placeables.mapIndexed { i, p ->
+                    val left = if (layoutDirection == LayoutDirection.Rtl) width - lefts[i] - p.width else lefts[i]
+                    left.toFloat() to p.width.toFloat()
+                }
+            if (bounds != tabBounds) tabBounds = bounds
         }
     }
 }
+
+/**
+ * The selection pill at [at], counted in tabs: between two tabs it is part of the way from one's bounds to the other's,
+ * and widest half way, as if it were being pulled across.
+ */
+private fun DrawScope.drawPill(at: Float, tabBounds: List<Pair<Float, Float>>, color: Color) {
+    val position = at.coerceIn(0f, tabBounds.lastIndex.toFloat())
+    val from = tabBounds[floor(position).toInt()]
+    val to = tabBounds[ceil(position).toInt()]
+    val part = position - floor(position)
+    val stretch = sin(part * PI.toFloat()) * PILL_STRETCH.toPx()
+    val left = from.first + (to.first - from.first) * part - stretch / 2
+    val width = from.second + (to.second - from.second) * part + stretch
+    val pad = BAR_PADDING.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(left, pad),
+        size = Size(width, size.height - 2 * pad),
+        cornerRadius = CornerRadius(size.height / 2),
+    )
+}
+
+/** A soft spring with a touch of overshoot: the pill settles into its tab rather than stopping dead. */
+private val PillGlide = spring<Float>(dampingRatio = 0.78f, stiffness = 320f)
+
+/** How much wider the pill gets half way between two tabs. */
+private val PILL_STRETCH = 14.dp
 
 /** The gap between the bar's edge and the pills. */
 private val BAR_PADDING = 4.dp
