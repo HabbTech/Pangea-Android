@@ -82,6 +82,11 @@ actual object DateFormatter {
     actual fun formatDateTimeShort(timestampMillis: Long): String =
         shortDateTimeFormatter.localized().format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(zoneId))
 
+    actual fun formatDateTimeAbbreviated(timestampMillis: Long): String =
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .localized()
+            .format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(zoneId))
+
     actual fun formatDateTimeNumeric(timestampMillis: Long): String =
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
             .localized()

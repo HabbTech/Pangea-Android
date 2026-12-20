@@ -16,7 +16,6 @@
  */
 package org.meshtastic.feature.messaging.component
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -33,8 +32,8 @@ import org.meshtastic.core.model.Message
 import org.meshtastic.core.model.MessageStatus
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.ui.component.preview.NodePreviewParameterProvider
+import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.theme.AppTheme
-import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.proto.Routing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -297,7 +296,7 @@ class MessageItemTest {
 
         setContent {
             AppTheme {
-                warningColor = MaterialTheme.colorScheme.StatusYellow
+                warningColor = Ios.colors.systemOrange
                 MessageItem(
                     message = message,
                     node = testNode,

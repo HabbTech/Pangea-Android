@@ -349,14 +349,17 @@ fun ContactsScreen(
     )
 
     if (showNewMessage) {
-        NewMessageSheet(
-            viewModel = pangeaViewModel,
-            onOpenChat = { key ->
-                showNewMessage = false
-                onNavigateToMessages(key)
-            },
-            onDismiss = { showNewMessage = false },
-        )
+        // The sheet's contact rows draw the same pictures as the chat list.
+        CompositionLocalProvider(LocalPangeaAvatars provides pangeaAvatars) {
+            NewMessageSheet(
+                viewModel = pangeaViewModel,
+                onOpenChat = { key ->
+                    showNewMessage = false
+                    onNavigateToMessages(key)
+                },
+                onDismiss = { showNewMessage = false },
+            )
+        }
     }
     if (showNewGroup) {
         NewGroupDialog(

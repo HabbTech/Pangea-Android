@@ -17,6 +17,8 @@
 package org.meshtastic.core.common.util
 
 /** Platform-agnostic Date formatter utility. */
+// One function per format the app shows.
+@Suppress("TooManyFunctions")
 expect object DateFormatter {
     /** Formats a timestamp into a relative "time ago" string. */
     fun formatRelativeTime(timestampMillis: Long): String
@@ -42,6 +44,11 @@ expect object DateFormatter {
 
     /** Formats a timestamp into a localized short date and medium time string. */
     fun formatDateTimeShort(timestampMillis: Long): String
+
+    /**
+     * An abbreviated date with its year and a short time ("Dec 7, 2026, 1:09 PM"), as iOS's `.abbreviated, .shortened`.
+     */
+    fun formatDateTimeAbbreviated(timestampMillis: Long): String
 
     /** A numeric date and a short time, without seconds ("10/22/26, 12:29 AM"), as iOS's `.numeric, .shortened`. */
     fun formatDateTimeNumeric(timestampMillis: Long): String

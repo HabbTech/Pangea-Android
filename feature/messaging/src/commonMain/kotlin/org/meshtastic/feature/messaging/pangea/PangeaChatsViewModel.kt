@@ -51,16 +51,29 @@ import org.meshtastic.core.repository.RadioController
 import org.meshtastic.core.repository.UiPrefs
 import kotlin.time.Duration.Companion.seconds
 
-/** Someone to start a private chat with, as the New Message and invite lists show them. */
-data class PangeaPerson(val num: Long, val name: String, val code: String, val canMessage: Boolean)
+/**
+ * Someone to start a private chat with, as the New Message and invite lists show them. [shortName] and [colorArgb] are
+ * what their avatar falls back to when they have no photo or emoji.
+ */
+data class PangeaPerson(
+    val num: Long,
+    val name: String,
+    val code: String,
+    val canMessage: Boolean,
+    val shortName: String = "",
+    val colorArgb: Int? = null,
+)
 
 /**
  * Turns an @code into someone you can message privately (Pangea-Apple ContactResolver.swift). If we already know them,
- * done. If the invite carried their key (link / QR), add them straight to the radio. Otherwise say hello over the mesh
- * and wait for their key.
+ * done. If the invite carried their key and it was scanned in person, or it came in a link the user said to add, add
+ * them to the radio. Otherwise ask them over the mesh and wait for their key.
  */
 sealed interface ResolveState {
     data object Idle : ResolveState
+
+    /** Someone from a link, waiting on "Add" before their key goes to the radio. */
+    data class Confirming(val invite: PangeaCode.Invite) : ResolveState
 
     data class Reaching(val code: String) : ResolveState
 
@@ -76,7 +89,6 @@ enum class ResolveFailure {
     NOT_CONNECTED,
     OWN_CODE,
     SEND_FAILED,
-    INVALID,
 }
 
 @Suppress("TooManyFunctions")
@@ -147,34 +159,95 @@ class PangeaChatsViewModel(
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 
+    /** My saved contacts, as New Message lists them. Not me: a contact saved on another radio can be this one. */
+    val contacts: StateFlow<List<PangeaPerson>> =
+        combine(nodeRepository.nodeDBbyNum, profiles.contacts, nodeRepository.ourNodeInfo) { nodes, _, me ->
+            val myNum = me?.num?.let { it.toLong() and UINT32 }
+            profiles
+                .contactNums { num -> nodes[num.toInt()]?.user?.long_name }
+                .filter { it != myNum }
+                .map { num ->
+                    val node = nodes[num.toInt()]
+                    PangeaPerson(
+                        num = num,
+                        name = profiles.name(num, node?.user?.long_name),
+                        code = PangeaCode.code(num),
+                        canMessage = node?.hasPKC == true,
+                        shortName = node?.user?.short_name.orEmpty(),
+                        colorArgb = node?.colors?.second,
+                    )
+                }
+        }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+
     private fun person(num: Long, radioName: String?, canMessage: Boolean) =
         PangeaPerson(num, profiles.name(num, radioName), PangeaCode.code(num), canMessage)
 
     /** The private-chat conversation key for [num]. */
     fun dmContactKey(num: Long): String = "${NodeAddress.PKC_CHANNEL_INDEX}${NodeAddress.numToDefaultId(num.toInt())}"
 
-    /** What the user typed, pasted or scanned: an @code, node ID, pangea:// link or Meshtastic contact link. */
-    fun resolve(input: String) {
-        val invite = PangeaCode.invite(input)
-        if (invite == null) {
-            _resolve.value = ResolveState.Failed(ResolveFailure.INVALID)
-            return
-        }
+    private val _prefill = MutableStateFlow<PangeaCode.Invite?>(null)
+
+    /**
+     * Whoever New Message was opened on: a link from outside the app, a scanned code or a contact that was tapped. The
+     * sheet shows their code in its field, and the name the link gave under it.
+     */
+    val prefill: StateFlow<PangeaCode.Invite?> = _prefill.asStateFlow()
+
+    /** Fills New Message with [invite] and starts on it, as if its code had been typed and Start Chat pressed. */
+    fun open(invite: PangeaCode.Invite) {
+        _prefill.value = invite
         resolve(invite)
     }
 
-    fun resolve(invite: PangeaCode.Invite) {
-        resolveJob?.cancel()
-        resolveJob = viewModelScope.launch { _resolve.value = run(invite) }
+    /** Typing replaces whatever a scan or link filled in, and a question that was about it goes too. */
+    fun clearPrefill() {
+        _prefill.value = null
+        if (_resolve.value is ResolveState.Confirming) cancelResolve()
     }
+
+    /** Puts a Pangea link where the Chats screen acts on it, as one opened from outside the app. */
+    fun offerLink(link: String) = linkInbox.offer(link)
+
+    /**
+     * Starts a private chat with [invite]. A key that came in a link is not written to the radio here: the state
+     * becomes [ResolveState.Confirming] and waits for [addLinkContact]. A QR code scanned in person needs no yes.
+     */
+    fun resolve(invite: PangeaCode.Invite, userSaidAdd: Boolean = false) {
+        resolveJob?.cancel()
+        if (!userSaidAdd && needsConfirmation(invite)) {
+            _resolve.value = ResolveState.Confirming(invite)
+            return
+        }
+        resolveJob = viewModelScope.launch { _resolve.value = run(invite, userSaidAdd) }
+    }
+
+    /** The user said Add to the person a link named. */
+    fun addLinkContact() {
+        val pending = (_resolve.value as? ResolveState.Confirming)?.invite ?: return
+        resolve(pending, userSaidAdd = true)
+    }
+
+    private fun needsConfirmation(invite: PangeaCode.Invite): Boolean = PangeaCode.needsLinkConfirmation(
+        invite = invite,
+        connected = connectionState.value == ConnectionState.Connected,
+        myNodeNum = nodeRepository.ourNodeInfo.value?.num?.let { it.toLong() and UINT32 },
+        holdsKey = hasKey(invite.nodeNum),
+    )
 
     fun cancelResolve() {
         resolveJob?.cancel()
         _resolve.value = ResolveState.Idle
     }
 
+    /** New Message closed, however it was closed: stop saying hello, and don't replay a stale link next time. */
+    fun closeNewMessage() {
+        cancelResolve()
+        _prefill.value = null
+    }
+
     @Suppress("ReturnCount")
-    private suspend fun run(invite: PangeaCode.Invite): ResolveState {
+    private suspend fun run(invite: PangeaCode.Invite, userSaidAdd: Boolean): ResolveState {
         val me = nodeRepository.ourNodeInfo.value
         if (connectionState.value != ConnectionState.Connected || me == null) {
             return ResolveState.Failed(ResolveFailure.NOT_CONNECTED)
@@ -183,9 +256,9 @@ class PangeaChatsViewModel(
         val ready = ResolveState.Ready(dmContactKey(invite.nodeNum))
         if (hasKey(invite.nodeNum)) return ready
 
-        // Link or QR code: we already have their name and key.
-        val contact = invite.contact
-        if (contact != null && (contact.user?.public_key?.size ?: 0) > 0) {
+        // A QR code scanned in person, or a link the user agreed to add: we already have their name and key.
+        val contact = PangeaCode.contactForRadio(invite, userSaidAdd)
+        if (contact != null) {
             val added = runCatching { radioController.importContact(contact) }.isSuccess
             if (added) return ready
         }

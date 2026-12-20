@@ -42,7 +42,28 @@ fun Node.toSharedContact(isOwnContact: Boolean = false): SharedContact = SharedC
     .build()
 
 /**
- * Return a [SharedContact] that represents the contact encoded by the URL.
+ * This contact without the flags that tell the radio how far to trust it (Pangea-Apple `withoutLinkTrustFlags`).
+ *
+ * Anyone can set `manually_verified` or `should_ignore` in a link. Passed on, the first marks the key as checked in
+ * person (and firmware then refuses later key changes for that node), the second blocks the node. Neither is the link's
+ * to decide, so every contact that came from a link goes through here before it reaches the radio.
+ */
+val SharedContact.withoutLinkTrustFlags: SharedContact
+    get() =
+        if (!manually_verified && !should_ignore) {
+            this
+        } else {
+            newBuilder()
+                .also {
+                    it.manually_verified = false
+                    it.should_ignore = false
+                }
+                .build()
+        }
+
+/**
+ * Return a [SharedContact] that represents the contact encoded by the URL, without the trust and ignore flags a link
+ * may carry (see [withoutLinkTrustFlags]).
  *
  * @throws MalformedMeshtasticUrlException when not recognized as a valid Meshtastic URL
  */
@@ -50,7 +71,7 @@ fun Node.toSharedContact(isOwnContact: Boolean = false): SharedContact = SharedC
 fun CommonUri.toSharedContact(): SharedContact {
     checkSharedContactUrl()
     val data = fragment!!.substringBefore('?')
-    return decodeSharedContactData(data)
+    return decodeSharedContactData(data).withoutLinkTrustFlags
 }
 
 @Throws(MalformedMeshtasticUrlException::class)

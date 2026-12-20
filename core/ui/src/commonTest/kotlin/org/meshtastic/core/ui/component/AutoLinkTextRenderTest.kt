@@ -49,6 +49,39 @@ class AutoLinkTextRenderTest {
             (range.item as? LinkAnnotation.Clickable)?.let { AnnotatedString.Range(it, range.start, range.end) }
         }
 
+    @Test
+    fun a_link_that_will_not_open_is_plain_text() {
+        // Another app's scheme, and a host that hides a slash: neither opens, so neither looks like a link.
+        for (target in listOf("intent://scan/#Intent;end", "javascript:alert(1)", "https://evil.com%2Fapple.com/")) {
+            val result = build("[tap here]($target)")
+            assertEquals("tap here", result.text)
+            assertTrue(result.urlLinks().isEmpty(), target)
+        }
+    }
+
+    @Test
+    fun a_refused_markdown_link_does_not_leave_a_bare_link_behind() {
+        val result = build("[https://apple.com](javascript:alert(1))")
+        assertEquals("https://apple.com", result.text)
+        assertTrue(result.urlLinks().isEmpty())
+    }
+
+    @Test
+    fun the_apps_own_links_and_ordinary_ones_stay_links() {
+        val result = build("[join](pangea://group#abc) or https://example.org or bob@example.com")
+        assertEquals(
+            listOf("pangea://group#abc", "https://example.org", "mailto:bob@example.com"),
+            result.urlLinks().map { it.first },
+        )
+    }
+
+    @Test
+    fun mentions_take_the_style_they_are_given() {
+        val style = SpanStyle(fontStyle = FontStyle.Italic)
+        val result = buildAnnotatedStringWithLinks("hi @!a1b2c3d4", linkStyles, { "Sam" }, mentionStyle = style) {}
+        assertEquals(style, result.clickableTags().single().item.styles?.style)
+    }
+
     @Test // A-1
     fun bold_renders_without_delimiters() {
         val result = build("**bold**")

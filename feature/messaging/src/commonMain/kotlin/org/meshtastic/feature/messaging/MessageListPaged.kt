@@ -57,7 +57,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
-import org.meshtastic.core.common.util.isSameLocalDay
 import org.meshtastic.core.model.ContactKey
 import org.meshtastic.core.model.Message
 import org.meshtastic.core.model.Node
@@ -70,6 +69,7 @@ import org.meshtastic.feature.messaging.component.MessageItem
 import org.meshtastic.feature.messaging.component.MessageStatusDialog
 import org.meshtastic.feature.messaging.component.ReactionDialog
 import org.meshtastic.feature.messaging.component.UnreadMessagesDivider
+import org.meshtastic.feature.messaging.component.showsTimeAbove
 import kotlin.math.abs
 
 private const val HEX_RADIX = 16
@@ -79,6 +79,9 @@ private const val HEX_RADIX = 16
  * carries the run's only timestamp, so a run must never span messages minutes apart from what the header shows.
  */
 internal const val GROUPING_WINDOW_MILLIS = 10 * 60 * 1000L
+
+/** Off: the iPhone app doesn't merge consecutive messages from one sender, so neither does this list. */
+private const val GROUP_RUNS = false
 
 // Gap measured on displayTime (mesh time), not receivedTime: a backlog sync after being offline delivers hours of
 // conversation with near-identical receipt times, which would otherwise collapse into one block under a single header.
@@ -272,30 +275,32 @@ private fun MessageListPagedContent(
                 val visuallyPrevMessage = if (index < state.messages.itemCount - 1) state.messages[index + 1] else null
                 val visuallyNextMessage = if (index > 0) state.messages[index - 1] else null
 
+                // The iPhone app draws every message whole, its sender's name above it and their picture beside it,
+                // so runs of messages from one person aren't merged under one name here either.
                 val hasSamePrev =
-                    message != null && visuallyPrevMessage != null && isSameGroup(visuallyPrevMessage, message)
+                    GROUP_RUNS &&
+                        message != null &&
+                        visuallyPrevMessage != null &&
+                        isSameGroup(visuallyPrevMessage, message)
 
                 val hasSameNext =
-                    message != null && visuallyNextMessage != null && isSameGroup(message, visuallyNextMessage)
+                    GROUP_RUNS &&
+                        message != null &&
+                        visuallyNextMessage != null &&
+                        isSameGroup(message, visuallyNextMessage)
 
                 if (message != null) {
                     val isFirstUnread = state.hasUnreadMessages && unreadDividerIndex == index
                     val itemModifier = if (enableAnimations) Modifier.animateItem() else Modifier
-                    // The separator belongs above the first message of each local day. At the top of the loaded
-                    // range there is no older message to compare against, so only label it once paging has
-                    // confirmed there is nothing older — otherwise the label would move as pages arrive.
-                    val startsNewDay =
-                        if (visuallyPrevMessage != null) {
-                            !isSameLocalDay(visuallyPrevMessage.displayTime, message.displayTime)
-                        } else {
-                            state.messages.loadState.append.endOfPaginationReached
-                        }
+                    // The time goes above a message that came more than an hour after the one before it, as on
+                    // the iPhone app. The oldest loaded message has none, so nothing moves as pages arrive.
+                    val showsTime = showsTimeAbove(visuallyPrevMessage?.displayTime, message.displayTime)
 
-                    if (isFirstUnread || startsNewDay) {
+                    if (isFirstUnread || showsTime) {
                         // Wrap in Column to prevent overlapping of divider and message item
                         // Apply animation to the container Column once
                         Column(modifier = itemModifier) {
-                            if (startsNewDay) DateSeparator(timestampMillis = message.displayTime)
+                            if (showsTime) DateSeparator(timestampMillis = message.displayTime)
                             if (isFirstUnread) UnreadMessagesDivider()
                             RenderPagedChatMessageRow(
                                 message = message,
@@ -310,7 +315,9 @@ private fun MessageListPagedContent(
                                 onShowStatusDialog = onShowStatusDialog,
                                 onShowReactions = onShowReactions,
                                 showUserName = !hasSamePrev,
-                                hasSamePrev = hasSamePrev,
+                                // The time line carries the gap from the message above, so the row sits close
+                                // under it, as on the iPhone app.
+                                hasSamePrev = hasSamePrev || showsTime,
                                 hasSameNext = hasSameNext,
                                 quickEmojis = quickEmojis,
                                 openReactionBarFor = openReactionBarFor,

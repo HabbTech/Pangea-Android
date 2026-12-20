@@ -31,6 +31,14 @@ class AvatarVisual(val photo: ByteArray?, val emoji: String, val color: Int?) {
 @Suppress("CompositionLocalAllowlist")
 val LocalPangeaAvatars = staticCompositionLocalOf<(String) -> AvatarVisual?> { { null } }
 
+/**
+ * The name a person goes by outside Expert Mode, from their node number and radio name: the nickname I gave them, then
+ * the name they chose in Pangea, then their radio's (Pangea-Apple `PangeaName`). Provided by the message screen;
+ * everywhere else it's the radio name.
+ */
+@Suppress("CompositionLocalAllowlist")
+val LocalPangeaNames = staticCompositionLocalOf<(Long, String) -> String> { { _, radioName -> radioName } }
+
 /** The node number of a private chat's key, or null for a channel. */
 fun dmNodeNum(contactKey: String): Long? {
     val bang = contactKey.indexOf('!')

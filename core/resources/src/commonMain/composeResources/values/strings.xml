@@ -1373,6 +1373,9 @@
     <string name="pangea_activity_walking">Walking</string>
     <string name="pangea_add_channel">Add Channel</string>
     <string name="pangea_add_channels">Add Channels</string>
+    <string name="pangea_add_contact_caution">Only add them if you got this link from them. Your radio will use it to keep your messages to them private.</string>
+    <string name="pangea_add_contact_question">Add %1$s (%2$s) as a contact?</string>
+    <string name="pangea_add_contact_question_code">Add %1$s as a contact?</string>
     <string name="pangea_add_nickname">Add a nickname</string>
     <string name="pangea_add_to_contacts">Add to Contacts</string>
     <string name="pangea_address_mode">Address Mode</string>
@@ -1410,6 +1413,7 @@
     <string name="pangea_chat_icon">Chat Icon</string>
     <string name="pangea_chat_icon_hint">Only you see this icon.</string>
     <string name="pangea_choose_photo">Choose Photo</string>
+    <string name="pangea_code_looks_wrong">That code doesn't look right. Check it and try again.</string>
     <string name="pangea_code_placeholder">@code</string>
     <string name="pangea_codec2_settings">Codec2 Settings</string>
     <string name="pangea_color">Color</string>
@@ -1659,6 +1663,9 @@
     <string name="pangea_online">Online</string>
     <string name="pangea_open_chat">Message</string>
     <string name="pangea_open_in_maps">Open in Maps</string>
+    <string name="pangea_open_link_action">Open</string>
+    <string name="pangea_open_link_goes_to">This link goes to %1$s.</string>
+    <string name="pangea_open_link_title">Open this link?</string>
     <string name="pangea_open_settings">Open Settings</string>
     <string name="pangea_optional_gpio">Optional GPIO</string>
     <string name="pangea_pair_code_failed">Pairing didn't finish</string>
@@ -1724,6 +1731,8 @@
     <string name="pangea_radio_serial">Pangea Radio %1$s</string>
     <string name="pangea_radio_status_not_connected">Your radio isn't connected. Messages will send once it's back.</string>
     <string name="pangea_reaching">Saying hello to %1$sâ€¦ This can take a minute.</string>
+    <string name="pangea_reaching_body">Saying hello over the mesh to swap encryption keys. They need to have their radio on and be in range.</string>
+    <string name="pangea_reaching_title">Reaching %1$s…</string>
     <string name="pangea_recorded_route_name">%1$s %2$s</string>
     <string name="pangea_recording_paused">Route recording paused</string>
     <string name="pangea_recording_route">Recording route</string>
@@ -1731,6 +1740,7 @@
     <string name="pangea_region_choose">Choose your country</string>
     <string name="pangea_region_footer">Radios must use the frequencies allowed where you are. We picked this from your phone's settings.</string>
     <string name="pangea_region_label">Where you'll use it</string>
+    <string name="pangea_remove_contact_question">Remove %1$s from Contacts?</string>
     <string name="pangea_remove_from_contacts">Remove from Contacts</string>
     <string name="pangea_remove_from_ignored">Remove from ignored</string>
     <string name="pangea_remove_photo">Remove Photo</string>
@@ -1763,6 +1773,7 @@
     <string name="pangea_save_contact">Save to Contacts</string>
     <string name="pangea_save_to_radio_failed">Couldn't save to your radio. Make sure it's still on and nearby, then try again.</string>
     <string name="pangea_saving_to_radio">Saving to your radio…</string>
+    <string name="pangea_scan_not_pangea">That QR code isn't a Pangea code.</string>
     <string name="pangea_scan_qr">Scan a QR code</string>
     <string name="pangea_secondary_admin_key">Secondary Admin Key</string>
     <string name="pangea_secondary_channel">Secondary channel</string>
@@ -1841,6 +1852,8 @@
     <string name="pangea_unmonitored">Unmonitored</string>
     <string name="pangea_unpin">Unpin</string>
     <string name="pangea_unreachable">%1$s didn't answer. Make sure their radio is on and in range, then try again.</string>
+    <string name="pangea_unreachable_body">They might be out of range or have their radio off. Scanning their QR code, or opening a link they sent you outside the mesh, connects instantly, even from far away.</string>
+    <string name="pangea_unreachable_title">Couldn't reach %1$s yet</string>
     <string name="pangea_unset">Unset</string>
     <string name="pangea_update_interval">Update Interval</string>
     <string name="pangea_use_symbol">Use Symbol</string>

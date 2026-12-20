@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -69,8 +70,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -105,11 +110,14 @@ import org.meshtastic.core.ui.icon.Reply
 import org.meshtastic.core.ui.icon.ShieldCheck
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosBottomSheet
+import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.theme.MessageItemColors
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.feature.messaging.pangea.IosChatAvatar
+import org.meshtastic.feature.messaging.pangea.LocalPangeaNames
 import org.meshtastic.feature.messaging.pangea.LocalPangeaPlainWording
+import org.meshtastic.feature.messaging.pangea.plainDeliveryStatus
 
 internal const val MESSAGE_STATUS_LABEL_TEST_TAG = "message_status_label"
 
@@ -304,7 +312,12 @@ fun MessageItem(
             // Expert Mode names the sender with their node ID, as iOS does ("Madrona Tower (!0a014911)"). The time
             // shows only when "Show full message timestamps" asks for it.
             Text(
-                text = if (plainWording) node.user.long_name else "${node.user.long_name} (${node.user.id})",
+                text =
+                if (plainWording) {
+                    LocalPangeaNames.current(node.num.toLong() and UINT32_MASK, node.user.long_name)
+                } else {
+                    "${node.user.long_name} (${node.user.id})"
+                },
                 modifier = Modifier.weight(1f, fill = false),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
@@ -491,13 +504,24 @@ fun MessageItem(
                                         resolveMention(id)?.let { it.user.long_name.ifEmpty { it.user.short_name } }
                                     }
                                 }
+                            // On my own orange bubble any blue is hard to read, so links there are white like
+                            // the words around them and underlined to read as links, as in Messages. On others'
+                            // bubbles they take the link colour.
+                            val linkSpan =
+                                if (message.fromLocal) {
+                                    SpanStyle(color = contentColor, textDecoration = TextDecoration.Underline)
+                                } else {
+                                    SpanStyle(color = ios.link)
+                                }
                             AutoLinkText(
                                 text = bodyText,
                                 style = Ios.type.body,
                                 color = contentColor,
+                                linkStyles = TextLinkStyles(style = linkSpan),
                                 mentionName = mentionDisplayName,
                                 onMentionClick = { id -> resolveMention(id)?.let(onClickChip) },
                                 hugLines = true,
+                                mentionStyle = linkSpan,
                             )
                         }
 
@@ -575,16 +599,22 @@ fun MessageItem(
     }
 
     if (message.fromLocal) {
-        // The delivery line sits under your bubble, in plain words, as on iOS.
-        Box(Modifier.align(Alignment.End).padding(end = 16.dp, top = 4.dp)) {
-            MessageStatusLabel(
-                status = message.status ?: MessageStatus.UNKNOWN,
-                text = stringResource(statusString.second),
-                metadataStyle = Ios.type.footnote,
-                isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
-                onStatusClick = onStatusClick,
-            )
-        }
+        // The delivery line sits under your bubble at its trailing edge, as on iOS: a small symbol and what
+        // happened, in plain words outside Expert Mode.
+        val statusText =
+            if (plainWording) {
+                plainDeliveryStatus(message.status, message.routingError, isDirectMessage)
+            } else {
+                statusString.second
+            }
+        MessageStatusLabel(
+            status = message.status ?: MessageStatus.UNKNOWN,
+            text = stringResource(statusText),
+            metadataStyle = Ios.type.caption2,
+            isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
+            onStatusClick = onStatusClick,
+            modifier = Modifier.align(Alignment.End).padding(start = BUBBLE_FAR_SIDE, end = 16.dp, top = 4.dp),
+        )
     }
 
     ReactionRow(
@@ -647,6 +677,8 @@ private fun BubbleColumn(modifier: Modifier = Modifier, content: @Composable () 
     }
 }
 
+private const val UINT32_MASK = 0xFFFFFFFFL
+
 /** Filtered messages, and unselected ones while selecting, fade back. */
 private const val DIMMED_ALPHA = 0.5f
 
@@ -697,11 +729,10 @@ private fun MessageStatusLabel(
     onStatusClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val statusColor = messageStatusColor(status, isWarning = isWarning)
+    val statusColor = deliveryLineColor(status, isWarning = isWarning)
     Row(
         modifier =
         modifier
-            .fillMaxWidth()
             .testTag(MESSAGE_STATUS_LABEL_TEST_TAG)
             .semantics { this[MessageStatusColorKey] = statusColor }
             .clickable(
@@ -712,21 +743,53 @@ private fun MessageStatusLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        MessageStatusIcon(
-            status = status,
-            modifier = Modifier.size(14.dp),
+        Icon(
+            deliveryLineIcon(status, isWarning = isWarning),
+            contentDescription = null,
             tint = statusColor,
-            includeContentDescription = false,
+            modifier = Modifier.size(12.dp),
         )
         Text(
             text = text,
             modifier = Modifier.weight(1f, fill = false),
             style = metadataStyle,
             color = statusColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
         )
     }
+}
+
+/**
+ * The colour of the line under a message I sent, as the iPhone app's `MessageDeliveryStatus`: grey once it's delivered,
+ * orange while it's on its way or can be tried again, red when it failed for good.
+ */
+@Composable
+internal fun deliveryLineColor(status: MessageStatus, isWarning: Boolean): Color {
+    val c = Ios.colors
+    if (isWarning) return c.systemOrange
+    return when (status) {
+        MessageStatus.RECEIVED,
+        MessageStatus.DELIVERED,
+        MessageStatus.SFPP_CONFIRMED,
+        -> c.secondaryLabel
+
+        MessageStatus.ERROR -> c.systemRed
+
+        else -> c.systemOrange
+    }
+}
+
+/** Its symbol: a clock while sending, a tick once delivered, "!" when it can be tried again, a cross when it can't. */
+internal fun deliveryLineIcon(status: MessageStatus, isWarning: Boolean): ImageVector = when {
+    isWarning -> IosIcons.ExclamationCircleFill
+
+    status == MessageStatus.RECEIVED ||
+        status == MessageStatus.DELIVERED ||
+        status == MessageStatus.SFPP_CONFIRMED -> IosIcons.CheckCircleFill
+
+    status == MessageStatus.ERROR -> IosIcons.XmarkCircleFill
+
+    else -> IosIcons.Clock
 }
 
 private fun translationRowStateFor(message: Message, translationAvailable: Boolean): TranslationRowState? = when {

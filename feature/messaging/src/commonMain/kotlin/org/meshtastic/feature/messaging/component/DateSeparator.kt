@@ -23,42 +23,36 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.DateFormatter
-import org.meshtastic.core.common.util.RelativeDay
-import org.meshtastic.core.common.util.relativeDayOf
-import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.date_separator_today
-import org.meshtastic.core.resources.date_separator_yesterday
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.theme.AppTheme
 
 /**
- * Day boundary marker between message runs — "Today", "Yesterday", or the localized date.
- *
- * Scrolling back through a channel otherwise runs Tuesday into last month with nothing between them but a clock time,
- * because the per-message timestamp carries no date until full timestamps are switched on.
+ * The date and time between messages that are far apart ("Dec 7, 2026, 1:09 PM"), so scrolling back through a
+ * conversation shows when each stretch of it happened.
  */
 @Composable
 internal fun DateSeparator(timestampMillis: Long, modifier: Modifier = Modifier) {
-    val label =
-        when (relativeDayOf(timestampMillis)) {
-            RelativeDay.Today -> stringResource(Res.string.date_separator_today)
-            RelativeDay.Yesterday -> stringResource(Res.string.date_separator_yesterday)
-            RelativeDay.Older -> DateFormatter.formatDate(timestampMillis)
-        }
-    // Pangea: plain grey text between runs, as iOS Messages shows the day.
-    Box(modifier = modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+    // Pangea: the iPhone app's line, the date and time in small grey type, centred.
+    Box(modifier = modifier.fillMaxWidth().padding(top = 24.dp, bottom = 5.dp), contentAlignment = Alignment.Center) {
         Text(
-            text = label,
-            style = Ios.type.footnote.copy(fontWeight = FontWeight.SemiBold),
-            color = Ios.colors.secondaryLabel,
+            text = DateFormatter.formatDateTimeAbbreviated(timestampMillis),
+            style = Ios.type.caption1,
+            color = Ios.colors.systemGray,
         )
     }
 }
+
+/**
+ * Whether the time is shown above a message, as the iPhone app decides it (`displayTimestamp(aboveMessage:)`): when it
+ * came more than an hour after the one before it. The first message of a conversation has none.
+ */
+internal fun showsTimeAbove(previousMillis: Long?, thisMillis: Long): Boolean =
+    previousMillis != null && thisMillis - previousMillis > TIME_HEADER_GAP_MILLIS
+
+private const val TIME_HEADER_GAP_MILLIS = 60 * 60 * 1000L
 
 @PreviewLightDark
 @Composable

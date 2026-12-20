@@ -17,7 +17,9 @@
 package org.meshtastic.feature.messaging.pangea
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -36,133 +39,158 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.model.pangea.GroupInvite
+import org.meshtastic.core.model.pangea.LinkName
 import org.meshtastic.core.model.pangea.PangeaCode
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.cancel
+import org.meshtastic.core.resources.pangea_code_looks_wrong
 import org.meshtastic.core.resources.pangea_code_placeholder
 import org.meshtastic.core.resources.pangea_contacts
 import org.meshtastic.core.resources.pangea_contacts_empty
-import org.meshtastic.core.resources.pangea_copy_code
-import org.meshtastic.core.resources.pangea_error_invalid
-import org.meshtastic.core.resources.pangea_error_not_connected
-import org.meshtastic.core.resources.pangea_error_own_code
-import org.meshtastic.core.resources.pangea_error_send_failed
 import org.meshtastic.core.resources.pangea_message_someone_title
 import org.meshtastic.core.resources.pangea_new_message
-import org.meshtastic.core.resources.pangea_reaching
+import org.meshtastic.core.resources.pangea_remove_contact_question
+import org.meshtastic.core.resources.pangea_remove_from_contacts
+import org.meshtastic.core.resources.pangea_scan_not_pangea
 import org.meshtastic.core.resources.pangea_scan_qr
-import org.meshtastic.core.resources.pangea_share
-import org.meshtastic.core.resources.pangea_show_qr
 import org.meshtastic.core.resources.pangea_start_chat
-import org.meshtastic.core.resources.pangea_unreachable
-import org.meshtastic.core.resources.pangea_your_code
-import org.meshtastic.core.ui.component.QrDialog
-import org.meshtastic.core.ui.icon.QrCode
+import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.ios.Ios
-import org.meshtastic.core.ui.ios.IosActivityIndicator
 import org.meshtastic.core.ui.ios.IosButton
-import org.meshtastic.core.ui.ios.IosButtonStyle
+import org.meshtastic.core.ui.ios.IosContextMenuOffset
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
+import org.meshtastic.core.ui.ios.IosMenu
+import org.meshtastic.core.ui.ios.IosMenuItem
 import org.meshtastic.core.ui.ios.IosSheet
 import org.meshtastic.core.ui.ios.IosTextField
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.util.LocalBarcodeScannerProvider
 import org.meshtastic.core.ui.util.LocalBarcodeScannerSupported
-import org.meshtastic.core.ui.util.createClipEntry
-import org.meshtastic.core.ui.util.rememberShareText
 
 /**
  * New Message, as on the Pangea iPhone app: "Message someone" with the @code field (scan a QR code from its button, or
- * paste a code or link into it) and **Start Chat**; your saved contacts; then your own code with **Share** and **Show
- * QR**, so it's one tap to give it to a friend.
+ * paste a code or link into it) and **Start Chat**; a question before anyone a link named is added; how reaching them
+ * is going; your saved contacts; then your own code with **Share** and **Show QR**, so it's one tap to give it to a
+ * friend.
  */
-@Suppress("ModifierMissing")
+@Suppress("ModifierMissing", "LongMethod")
 @Composable
 fun NewMessageSheet(viewModel: PangeaChatsViewModel, onOpenChat: (String) -> Unit, onDismiss: () -> Unit) {
     val resolve by viewModel.resolve.collectAsStateWithLifecycle()
-    val people by viewModel.people.collectAsStateWithLifecycle()
+    val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val myCode by viewModel.myCode.collectAsStateWithLifecycle()
+    val prefill by viewModel.prefill.collectAsStateWithLifecycle()
 
     val openChat by rememberUpdatedState(onOpenChat)
     LaunchedEffect(resolve) {
         (resolve as? ResolveState.Ready)?.let {
-            viewModel.cancelResolve()
+            viewModel.closeNewMessage()
             openChat(it.contactKey)
         }
     }
+    val close = {
+        viewModel.closeNewMessage()
+        onDismiss()
+    }
+
+    var text by rememberSaveable { mutableStateOf("") }
+    var scanError by rememberSaveable { mutableStateOf(false) }
+    // Whoever the sheet was opened on, a scan or a tapped contact fills the field with their code.
+    LaunchedEffect(prefill) { prefill?.let { text = it.code } }
+    val parsed = prefill ?: remember(text) { PangeaCode.invite(text) }
+    val busy = resolve is ResolveState.Reaching
+    val start = { parsed?.let(viewModel::open) }
 
     IosSheet(
         title = stringResource(Res.string.pangea_new_message),
         cancelLabel = stringResource(Res.string.cancel),
-        onDismissRequest = {
-            viewModel.cancelResolve()
-            onDismiss()
-        },
+        onDismissRequest = close,
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = IosInset),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            CodeEntry(resolve = resolve, onSubmit = viewModel::resolve)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(Res.string.pangea_contacts), style = Ios.type.headline, color = Ios.colors.label)
-            if (people.isEmpty()) {
-                Text(
-                    stringResource(Res.string.pangea_contacts_empty),
-                    style = Ios.type.footnote,
-                    color = Ios.colors.secondaryLabel,
-                )
-            } else {
-                people.forEach { person ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .iosPressable(enabled = person.canMessage) {
-                                onOpenChat(viewModel.dmContactKey(person.num))
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(person.name, style = Ios.type.body, color = Ios.colors.label)
-                            Text(
-                                person.code,
-                                style = Ios.type.footnote,
-                                fontFamily = FontFamily.Monospace,
-                                color = Ios.colors.secondaryLabel,
-                            )
+            CodeEntry(
+                text = text,
+                onTextChange = { typed ->
+                    text = typed
+                    scanError = false
+                    // Typing replaces whatever a scan or link filled in.
+                    if (prefill != null && typed != prefill?.code) viewModel.clearPrefill()
+                },
+                parsed = parsed,
+                busy = busy,
+                scanError = scanError,
+                onScan = { contents ->
+                    when {
+                        GroupInvite.fromLink(contents) != null -> {
+                            close()
+                            viewModel.offerLink(contents)
+                        }
+
+                        else -> {
+                            val scanned = PangeaCode.scannedInvite(contents)
+                            scanError = scanned == null
+                            scanned?.let(viewModel::open)
                         }
                     }
-                }
+                },
+                onStart = { start() },
+            )
+            (resolve as? ResolveState.Confirming)?.let { confirming ->
+                ConfirmCard(
+                    invite = confirming.invite,
+                    onAdd = viewModel::addLinkContact,
+                    // Not added: what's left is just their code, which can still be tried as typed.
+                    onCancel = viewModel::clearPrefill,
+                )
             }
-            myCode?.let { (code, link) -> MyCodeCard(code, link, modifier = Modifier.padding(top = 8.dp)) }
-            Spacer(Modifier.height(24.dp))
+            ResolveStatus(resolve, onRetry = { start() })
+            ContactsCard(
+                contacts = contacts,
+                enabled = !busy,
+                contactKey = viewModel::dmContactKey,
+                onOpen = { viewModel.open(PangeaCode.Invite(it.num)) },
+                onRemove = { viewModel.setContact(it.num, saved = false, radioName = null) },
+            )
+            myCode?.let { (code, link) -> MyCodeCard(code, link) }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
-private fun CodeEntry(resolve: ResolveState, onSubmit: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val scanner = LocalBarcodeScannerProvider.current { contents -> contents?.let { onSubmit(it) } }
+private fun CodeEntry(
+    text: String,
+    onTextChange: (String) -> Unit,
+    parsed: PangeaCode.Invite?,
+    busy: Boolean,
+    scanError: Boolean,
+    onScan: (String) -> Unit,
+    onStart: () -> Unit,
+) {
+    val scanner = LocalBarcodeScannerProvider.current { contents -> contents?.let(onScan) }
     val canScan = LocalBarcodeScannerSupported.current
     val c = Ios.colors
 
@@ -170,11 +198,17 @@ private fun CodeEntry(resolve: ResolveState, onSubmit: (String) -> Unit) {
         Text(stringResource(Res.string.pangea_message_someone_title), style = Ios.type.headline, color = c.label)
         IosTextField(
             value = text,
-            onValueChange = { text = it },
+            onValueChange = { if (!busy) onTextChange(it) },
             placeholder = stringResource(Res.string.pangea_code_placeholder),
+            modifier = Modifier.height(CodeFieldHeight),
             textStyle = Ios.type.body.copy(fontFamily = FontFamily.Monospace, fontSize = 19.sp),
             keyboardOptions =
-            KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Go,
+            ),
+            keyboardActions = KeyboardActions(onGo = { onStart() }),
             trailing =
             if (canScan) {
                 {
@@ -182,113 +216,157 @@ private fun CodeEntry(resolve: ResolveState, onSubmit: (String) -> Unit) {
                         IosIcons.QrViewfinder,
                         contentDescription = stringResource(Res.string.pangea_scan_qr),
                         tint = c.tint,
-                        modifier = Modifier.size(26.dp).iosPressable(onClick = scanner::startScan),
+                        modifier = Modifier.size(26.dp).iosPressable(enabled = !busy, onClick = scanner::startScan),
                     )
                 }
             } else {
                 null
             },
         )
+        val name = parsed?.displayName?.let(LinkName::oneLine).orEmpty()
+        when {
+            // The name is whatever the link or QR code says, so nothing here vouches for it.
+            name.isNotEmpty() -> EntryNote(IosIcons.PersonCropCircle, name, c.secondaryLabel, Ios.type.body)
+
+            text.isNotEmpty() && parsed == null && PangeaCode.looksComplete(text) ->
+                EntryNote(
+                    IosIcons.ExclamationCircle,
+                    stringResource(Res.string.pangea_code_looks_wrong),
+                    c.systemOrange,
+                    Ios.type.footnote,
+                )
+        }
+        if (scanError) {
+            EntryNote(
+                IosIcons.ExclamationCircle,
+                stringResource(Res.string.pangea_scan_not_pangea),
+                c.systemOrange,
+                Ios.type.footnote,
+            )
+        }
         IosButton(
             text = stringResource(Res.string.pangea_start_chat),
-            onClick = { onSubmit(text) },
-            enabled = text.isNotBlank() && resolve !is ResolveState.Reaching,
+            onClick = onStart,
+            enabled = parsed != null && !busy,
             large = true,
         )
-        ResolveStatus(resolve, invalidVisible = PangeaCode.looksComplete(text))
+    }
+}
+
+/** A line under the code field: a small symbol and what it says, as SwiftUI's `Label`. */
+@Composable
+private fun EntryNote(icon: ImageVector, text: String, color: Color, style: TextStyle) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(style.fontSize.value.dp + 3.dp))
+        Text(text, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun ResolveStatus(resolve: ResolveState, invalidVisible: Boolean) {
+private fun ContactRow(
+    person: PangeaPerson,
+    contactKey: String,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val c = Ios.colors
-    when (resolve) {
-        is ResolveState.Reaching ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IosActivityIndicator(size = 16.dp)
-                Text(
-                    stringResource(Res.string.pangea_reaching, resolve.code),
-                    style = Ios.type.footnote,
-                    color = c.secondaryLabel,
-                )
-            }
-
-        is ResolveState.Unreachable ->
-            Text(
-                stringResource(Res.string.pangea_unreachable, resolve.code),
-                style = Ios.type.footnote,
-                color = c.systemRed,
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.fillMaxWidth()
+                .combinedClickable(enabled = enabled, onClick = onOpen, onLongClick = { menu = true })
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IosChatAvatar(
+                contactKey = contactKey,
+                shortName = person.shortName,
+                longName = person.name,
+                nodeColor = person.colorArgb?.let(::Color),
+                size = ContactAvatarSize,
             )
-
-        is ResolveState.Failed ->
-            if (resolve.reason != ResolveFailure.INVALID || invalidVisible) {
-                Text(stringResource(resolve.reason.message), style = Ios.type.footnote, color = c.systemRed)
-            }
-
-        ResolveState.Idle,
-        is ResolveState.Ready,
-        -> Unit
-    }
-}
-
-private val ResolveFailure.message: StringResource
-    get() =
-        when (this) {
-            ResolveFailure.NOT_CONNECTED -> Res.string.pangea_error_not_connected
-            ResolveFailure.OWN_CODE -> Res.string.pangea_error_own_code
-            ResolveFailure.SEND_FAILED -> Res.string.pangea_error_send_failed
-            ResolveFailure.INVALID -> Res.string.pangea_error_invalid
-        }
-
-/**
- * "Your code": my @code in large monospaced type with a copy button, then **Share** (filled) and **Show QR** (soft).
- * The QR code carries my name and key, so scanning it connects at once.
- */
-@Composable
-fun MyCodeCard(code: String, link: String, modifier: Modifier = Modifier) {
-    var showQr by remember { mutableStateOf(false) }
-    val share = rememberShareText()
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val title = stringResource(Res.string.pangea_your_code)
-    val c = Ios.colors
-    Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.fieldFill).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(title, style = Ios.type.subheadline, color = c.secondaryLabel)
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                code,
-                style = Ios.type.title1.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold),
+                person.name,
+                style = Ios.type.body,
                 color = c.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                IosIcons.DocOnDoc,
-                contentDescription = stringResource(Res.string.pangea_copy_code),
-                tint = c.tint,
-                modifier =
-                Modifier.size(24.dp).iosPressable {
-                    scope.launch { clipboard.setClipEntry(createClipEntry(code, title)) }
+                IosIcons.ChevronRight,
+                contentDescription = null,
+                tint = c.tertiaryLabel,
+                modifier = Modifier.size(13.dp),
+            )
+        }
+        IosMenu(expanded = menu, onDismissRequest = { menu = false }, offset = IosContextMenuOffset) {
+            IosMenuItem(
+                text = stringResource(Res.string.pangea_remove_from_contacts),
+                icon = IosIcons.MinusCircle,
+                destructive = true,
+                onClick = {
+                    menu = false
+                    onRemove()
                 },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IosButton(
-                text = stringResource(Res.string.pangea_share),
-                onClick = { share("$code\n$link", title) },
-                icon = IosIcons.ShareUp,
-                modifier = Modifier.weight(1f).height(48.dp),
-            )
-            IosButton(
-                text = stringResource(Res.string.pangea_show_qr),
-                onClick = { showQr = true },
-                style = IosButtonStyle.Tinted,
-                icon = IosIcons.QrCode,
-                modifier = Modifier.weight(1f).height(48.dp),
-            )
+    }
+}
+
+internal val NewMessageCardShape = RoundedCornerShape(14.dp)
+private val CodeFieldHeight = 57.dp
+private val ContactAvatarSize = 36.dp
+
+/**
+ * "Contacts": the people saved from their profiles, each with their picture, name and an arrow. Tapping one reaches
+ * them by code, as if it were typed: the chat opens at once when the phone has their key, and swaps keys first when it
+ * doesn't, so nothing goes out on the public channel. Holding one offers Remove from Contacts.
+ */
+@Composable
+internal fun ContactsCard(
+    contacts: List<PangeaPerson>,
+    enabled: Boolean,
+    contactKey: (Long) -> String,
+    onOpen: (PangeaPerson) -> Unit,
+    onRemove: (PangeaPerson) -> Unit,
+) {
+    val c = Ios.colors
+    var removing by remember { mutableStateOf<PangeaPerson?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(Res.string.pangea_contacts), style = Ios.type.headline, color = c.label)
+        if (contacts.isEmpty()) {
+            Text(stringResource(Res.string.pangea_contacts_empty), style = Ios.type.footnote, color = c.secondaryLabel)
+        } else {
+            Column(Modifier.fillMaxWidth().clip(NewMessageCardShape).background(c.fieldFill)) {
+                contacts.forEachIndexed { index, person ->
+                    if (index > 0) {
+                        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(0.5.dp).background(c.separator))
+                    }
+                    ContactRow(
+                        person = person,
+                        contactKey = contactKey(person.num),
+                        enabled = enabled,
+                        onOpen = { onOpen(person) },
+                        onRemove = { removing = person },
+                    )
+                }
+            }
         }
     }
-    if (showQr) QrDialog(title = title, uriString = link, onDismiss = { showQr = false }, subtitle = code)
+    removing?.let { person ->
+        MeshtasticDialog(
+            title = stringResource(Res.string.pangea_remove_contact_question, person.name),
+            confirmText = stringResource(Res.string.pangea_remove_from_contacts),
+            confirmDestructive = true,
+            onConfirm = {
+                onRemove(person)
+                removing = null
+            },
+            dismissText = stringResource(Res.string.cancel),
+            onDismiss = { removing = null },
+        )
+    }
 }

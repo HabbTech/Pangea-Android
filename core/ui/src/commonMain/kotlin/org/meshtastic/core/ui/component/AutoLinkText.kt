@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import org.meshtastic.core.model.MENTION_TOKEN_REGEX
+import org.meshtastic.core.model.pangea.MessageLinkPolicy
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.theme.HyperlinkBlue
 import kotlin.math.ceil
@@ -83,13 +84,17 @@ fun AutoLinkText(
     // Wrapped text normally takes all the width it was offered; this narrows it to its longest line, so a chat
     // bubble hugs its words as SwiftUI's does.
     hugLines: Boolean = false,
+    // How an @mention is drawn. A chat bubble passes its link style, as iOS draws mentions like any other link.
+    mentionStyle: SpanStyle = MentionSpanStyle,
 ) {
     // Keep the click handler out of the annotated-string cache key so a fresh lambda per recomposition
     // doesn't force a rebuild; only text/name changes should.
     val currentOnMentionClick by rememberUpdatedState(onMentionClick)
     val annotatedString =
-        remember(text, linkStyles, mentionName) {
-            buildAnnotatedStringWithLinks(text, linkStyles, mentionName) { id -> currentOnMentionClick?.invoke(id) }
+        remember(text, linkStyles, mentionName, mentionStyle) {
+            buildAnnotatedStringWithLinks(text, linkStyles, mentionName, mentionStyle) { id ->
+                currentOnMentionClick?.invoke(id)
+            }
         }
     if (!hugLines) {
         Text(text = annotatedString, modifier = modifier, style = style.copy(color = color), textAlign = textAlign)
@@ -157,6 +162,7 @@ internal fun buildAnnotatedStringWithLinks(
     text: String,
     linkStyles: TextLinkStyles,
     mentionName: ((String) -> String?)?,
+    mentionStyle: SpanStyle = MentionSpanStyle,
     onMentionClick: (String) -> Unit,
 ): AnnotatedString {
     // 1) Inline markdown over the raw text. Mention tokens (`@!<hex>`) contain no markdown delimiters, so they
@@ -183,9 +189,7 @@ internal fun buildAnnotatedStringWithLinks(
 
         for ((range, id) in substitution.mentions) {
             addLink(
-                LinkAnnotation.Clickable(tag = "mention", styles = TextLinkStyles(MentionSpanStyle)) {
-                    onMentionClick(id)
-                },
+                LinkAnnotation.Clickable(tag = "mention", styles = TextLinkStyles(mentionStyle)) { onMentionClick(id) },
                 range.first,
                 range.last + 1,
             )
@@ -200,16 +204,20 @@ internal fun buildAnnotatedStringWithLinks(
             }
         }
 
-        // Markdown links (`[label](url)`) take precedence over bare-URL autolinking of the same span.
+        // Markdown links (`[label](url)`) take precedence over bare-URL autolinking of the same span. A link a tap
+        // won't open (another app's scheme, a host that isn't a name) stays plain text, so it doesn't look like one;
+        // its span is still used up, so the bare-URL pass doesn't link part of it.
         for ((range, url) in linkSpans) {
             if (range.first !in display.indices || range.any { it in usedIndices }) continue
-            addLink(LinkAnnotation.Url(url = url, styles = linkStyles), range.first, range.last + 1)
+            if (MessageLinkPolicy.opens(url)) {
+                addLink(LinkAnnotation.Url(url = url, styles = linkStyles), range.first, range.last + 1)
+            }
             range.forEach { usedIndices.add(it) }
         }
 
         // Bare URL/email/phone autolinking, skipping anything already covered by a mention or markdown link.
         for ((range, url) in autoLinks) {
-            if (range.any { it in usedIndices }) continue
+            if (range.any { it in usedIndices } || !MessageLinkPolicy.opens(url)) continue
             addLink(LinkAnnotation.Url(url = url, styles = linkStyles), range.first, range.last + 1)
             range.forEach { usedIndices.add(it) }
         }

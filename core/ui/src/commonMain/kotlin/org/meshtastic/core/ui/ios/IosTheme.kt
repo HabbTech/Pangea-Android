@@ -81,7 +81,7 @@ data class IosColors(
     val systemRed: Color,
     val systemGreen: Color,
     val systemBlue: Color,
-    /** The "settings" links on the setup pages. */
+    /** iOS's `MeshtasticLink`: links in messages others sent, and the "settings" links on the setup pages. */
     val link: Color,
     /** `.orange`: warnings that aren't errors. */
     val systemOrange: Color,
@@ -166,7 +166,7 @@ val DarkIosColors =
         systemRed = Color(0xFFFF453A),
         systemGreen = Color(0xFF30D158),
         systemBlue = Color(0xFF0091FF),
-        link = Color(0xFF5C6BC0),
+        link = Color(0xFF9BA8E0),
         systemOrange = Color(0xFFFF9F0A),
         systemYellow = Color(0xFFFFD60A),
         secondaryFill = Color(0xFF2C2C2E),

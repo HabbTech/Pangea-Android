@@ -26,12 +26,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
+import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.model.noiseFloorOrNull
 import org.meshtastic.core.navigation.MultiBackstack
 import org.meshtastic.core.navigation.NodeDetailRoute
 import org.meshtastic.core.navigation.NodesRoute
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioConfigRepository
+import org.meshtastic.core.ui.util.LocalAppLinkHandler
 import org.meshtastic.core.ui.util.LocalMeshActivity
 import org.meshtastic.core.ui.util.LocalModemPreset
 import org.meshtastic.core.ui.util.LocalNoiseFloor
@@ -93,6 +95,7 @@ fun MeshtasticAppShell(
             LocalModemPreset provides modemPreset,
             LocalNoiseFloor provides noiseFloor,
             LocalMeshActivity provides uiViewModel.meshActivity,
+            LocalAppLinkHandler provides { link -> uiViewModel.handleDeepLink(CommonUri.parse(link)) },
         ) {
             content()
         }

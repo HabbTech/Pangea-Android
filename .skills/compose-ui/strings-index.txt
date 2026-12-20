@@ -1337,6 +1337,9 @@ pangea_activity_skiing
 pangea_activity_walking
 pangea_add_channel
 pangea_add_channels
+pangea_add_contact_caution
+pangea_add_contact_question
+pangea_add_contact_question_code
 pangea_add_nickname
 pangea_add_to_contacts
 pangea_address_mode
@@ -1374,6 +1377,7 @@ pangea_channel_legend
 pangea_chat_icon
 pangea_chat_icon_hint
 pangea_choose_photo
+pangea_code_looks_wrong
 pangea_code_placeholder
 pangea_codec2_settings
 pangea_color
@@ -1623,6 +1627,9 @@ pangea_offline_maps
 pangea_online
 pangea_open_chat
 pangea_open_in_maps
+pangea_open_link_action
+pangea_open_link_goes_to
+pangea_open_link_title
 pangea_open_settings
 pangea_optional_gpio
 pangea_pair_code_failed
@@ -1688,6 +1695,8 @@ pangea_radio_restarting_wait
 pangea_radio_serial
 pangea_radio_status_not_connected
 pangea_reaching
+pangea_reaching_body
+pangea_reaching_title
 pangea_recorded_route_name
 pangea_recording_paused
 pangea_recording_route
@@ -1695,6 +1704,7 @@ pangea_regenerate_key_desc
 pangea_region_choose
 pangea_region_footer
 pangea_region_label
+pangea_remove_contact_question
 pangea_remove_from_contacts
 pangea_remove_from_ignored
 pangea_remove_photo
@@ -1727,6 +1737,7 @@ pangea_routes_empty_title
 pangea_save_contact
 pangea_save_to_radio_failed
 pangea_saving_to_radio
+pangea_scan_not_pangea
 pangea_scan_qr
 pangea_secondary_admin_key
 pangea_secondary_channel
@@ -1805,6 +1816,8 @@ pangea_udp_broadcast
 pangea_unmonitored
 pangea_unpin
 pangea_unreachable
+pangea_unreachable_body
+pangea_unreachable_title
 pangea_unset
 pangea_update_interval
 pangea_use_symbol

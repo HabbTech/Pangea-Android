@@ -20,6 +20,7 @@ package org.meshtastic.core.model.pangea
 
 import okio.ByteString.Companion.decodeBase64
 import okio.ByteString.Companion.toByteString
+import org.meshtastic.core.model.util.withoutLinkTrustFlags
 import org.meshtastic.proto.SharedContact
 import org.meshtastic.proto.User
 
@@ -167,13 +168,62 @@ object PangeaCode {
         val nodeNum: Long,
         /** Present when the invite came from a link or QR code. */
         val contact: SharedContact? = null,
+        /**
+         * Set only for a code read by the camera. A QR code is scanned with the person in front of you, so the key it
+         * carries counts as one the user chose to add.
+         */
+        val scannedInPerson: Boolean = false,
     ) {
         val code: String
             get() = code(nodeNum)
 
         val displayName: String?
             get() = contact?.user?.long_name?.takeIf { it.isNotEmpty() }
+
+        /** The same person with nothing the link carried, as if their code were typed. */
+        val codeOnly: Invite
+            get() = Invite(nodeNum)
+
+        /**
+         * The contact a link or QR code carried, ready for the radio: it has a key, and nothing the link said about
+         * trusting or ignoring them is kept.
+         */
+        val linkContact: SharedContact?
+            get() = contact?.withoutLinkTrustFlags?.takeIf { (it.user?.public_key?.size ?: 0) > 0 }
     }
+
+    /**
+     * Whether starting a chat from [invite] would write a key from a link to the radio, so the user has to be asked
+     * first (Pangea-Apple `ContactResolver.needsConfirmation`). False for a code scanned in person, when the phone
+     * already holds their key (the one it has wins), and when starting would stop early anyway: no radio, or their own
+     * code.
+     */
+    fun needsLinkConfirmation(invite: Invite, connected: Boolean, myNodeNum: Long?, holdsKey: Boolean): Boolean =
+        !invite.scannedInPerson &&
+            connected &&
+            myNodeNum != null &&
+            invite.nodeNum != myNodeNum &&
+            invite.linkContact != null &&
+            !holdsKey
+
+    /**
+     * The contact to write to the radio when starting a chat from [invite], or null to ask for their key over the mesh
+     * instead. A key that came in a link is written only once the user has said yes ([userSaidAdd]); a QR code scanned
+     * in person is that yes.
+     */
+    fun contactForRadio(invite: Invite, userSaidAdd: Boolean): SharedContact? =
+        if (userSaidAdd || invite.scannedInPerson) invite.linkContact else null
+
+    /** [invite] for text the camera read from a QR code. */
+    fun scannedInvite(text: String): Invite? = invite(text)?.copy(scannedInPerson = true)
+
+    /**
+     * A person's link as it is treated when tapped inside a message off the mesh: `pangea://dm/<code>` with no contact.
+     * Anyone can post a link with a friend's name and code and their own key, so only the code is kept and the key is
+     * asked for over the mesh, as for a typed code. Null when [link] isn't a person's link.
+     */
+    fun codeOnlyLink(link: String): String? =
+        invite(link)?.let { "$SCHEME://$CONTACT_HOST/${rawCode(it.nodeNum and UINT32_MAX)}" }
 
     /** Accepts "@4KQ2-F9MX", "4kq2f9mx", "!a1b2c3d4", pangea:// links and Meshtastic contact links. */
     fun invite(input: String): Invite? {
@@ -222,9 +272,10 @@ object PangeaCode {
         return "$SCHEME://$CONTACT_HOST/$raw#$data"
     }
 
+    /** A link only carries who someone is and their key. Trust and ignore flags in it are dropped. */
     private fun decodeContact(fragment: String): SharedContact? {
         val bytes = fragment.base64UrlToBase64().decodeBase64() ?: return null
-        return runCatching { SharedContact.ADAPTER.decode(bytes) }.getOrNull()
+        return runCatching { SharedContact.ADAPTER.decode(bytes) }.getOrNull()?.withoutLinkTrustFlags
     }
 
     private val SCHEME_REGEX = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")

@@ -3039,6 +3039,52 @@ object IosIcons {
         }
     }
 
+    /** `exclamationmark.circle.fill`: a sent message that can be tried again. The mark is cut out of the disc. */
+    val ExclamationCircleFill: ImageVector by lazy {
+        icon("ios.exclamationCircleFill") {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                circle(12f, 12f, 9.6f)
+                roundRect(11f, 6.6f, 13f, 13.4f, 1f)
+                circle(12f, 16.4f, 1.2f)
+            }
+        }
+    }
+
+    /** `xmark.circle.fill`: a sent message that failed for good. The cross is cut out of the disc. */
+    val XmarkCircleFill: ImageVector by lazy {
+        icon("ios.xmarkCircleFill") {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                circle(12f, 12f, 9.6f)
+                // One outline for both strokes of the cross, so where they meet is cut out once.
+                moveTo(12f, 13.34f)
+                lineTo(14.79f, 16.14f)
+                lineTo(16.14f, 14.79f)
+                lineTo(13.34f, 12f)
+                lineTo(16.14f, 9.21f)
+                lineTo(14.79f, 7.86f)
+                lineTo(12f, 10.66f)
+                lineTo(9.21f, 7.86f)
+                lineTo(7.86f, 9.21f)
+                lineTo(10.66f, 12f)
+                lineTo(7.86f, 14.79f)
+                lineTo(9.21f, 16.14f)
+                close()
+            }
+        }
+    }
+
+    /** `exclamationmark.circle`: a note that something typed or scanned isn't right. */
+    val ExclamationCircle: ImageVector by lazy {
+        icon("ios.exclamationCircle") {
+            stroked(width = 1.6f) {
+                circle(12f, 12f, 9.2f)
+                moveTo(12f, 7.2f)
+                lineTo(12f, 13f)
+            }
+            filled { circle(12f, 16.4f, 1.1f) }
+        }
+    }
+
     /** `wifi.exclamationmark`: the phone couldn't reach a server. */
     val WifiExclamation: ImageVector by lazy {
         icon("ios.wifiExclamation") {

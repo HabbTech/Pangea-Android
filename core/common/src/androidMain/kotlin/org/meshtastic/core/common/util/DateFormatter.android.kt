@@ -24,6 +24,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// One function per format the expect declares.
+@Suppress("TooManyFunctions")
 actual object DateFormatter {
     actual fun formatRelativeTime(timestampMillis: Long): String = DateUtils.getRelativeTimeSpanString(
         timestampMillis,
@@ -61,6 +63,9 @@ actual object DateFormatter {
 
     actual fun formatDateTimeShort(timestampMillis: Long): String =
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(timestampMillis)
+
+    actual fun formatDateTimeAbbreviated(timestampMillis: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(timestampMillis)
 
     actual fun formatDateTimeNumeric(timestampMillis: Long): String =
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(timestampMillis)

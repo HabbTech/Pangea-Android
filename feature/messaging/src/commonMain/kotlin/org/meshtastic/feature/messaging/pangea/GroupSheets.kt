@@ -289,7 +289,7 @@ fun PendingPangeaLink(viewModel: PangeaChatsViewModel, onStartChat: () -> Unit, 
         LaunchedEffect(current) {
             viewModel.consumeLink()
             PangeaCode.invite(current)?.let {
-                viewModel.resolve(it)
+                viewModel.open(it)
                 startChat()
             }
         }

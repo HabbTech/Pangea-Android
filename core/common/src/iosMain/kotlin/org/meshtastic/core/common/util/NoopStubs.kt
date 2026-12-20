@@ -22,6 +22,8 @@ actual object BuildUtils {
     actual val sdkInt: Int = 0
 }
 
+// One function per format the expect declares.
+@Suppress("TooManyFunctions")
 actual object DateFormatter {
     actual fun formatRelativeTime(timestampMillis: Long): String = ""
 
@@ -36,6 +38,8 @@ actual object DateFormatter {
     actual fun formatDate(timestampMillis: Long): String = ""
 
     actual fun formatDateTimeShort(timestampMillis: Long): String = ""
+
+    actual fun formatDateTimeAbbreviated(timestampMillis: Long): String = ""
 
     actual fun formatDateTimeNumeric(timestampMillis: Long): String = ""
 
