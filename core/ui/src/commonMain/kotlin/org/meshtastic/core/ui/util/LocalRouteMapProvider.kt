@@ -66,7 +66,7 @@ fun RouteRecorderMapControls(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 62.dp, end = 16.dp),
+        modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 66.3.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         IosMapPitchToggle(pitched = pitched, onClick = onTogglePitch)

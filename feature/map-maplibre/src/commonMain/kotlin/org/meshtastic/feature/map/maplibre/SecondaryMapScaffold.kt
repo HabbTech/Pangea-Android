@@ -93,6 +93,8 @@ internal fun SecondaryMapSurface(
     uiOptions: MapUiOptions = MapUiOptions.Standard,
     // The library's own ornaments; a map with chrome of its own in the top corner leaves out the scale bar.
     ornaments: MaplibreOverlay = MaplibreOverlay.Default,
+    // Keeps the camera's centre, the logo and the attribution clear of chrome drawn over the map (the tab bar).
+    cameraPadding: PaddingValues = PaddingValues(),
 ) {
     // Same guard as MeshMap, and in the same place: the style content is never composed without a presentation, so
     // it stops here too. Like MeshMap's, it covers the view and not the state.
@@ -102,6 +104,7 @@ internal fun SecondaryMapSurface(
     MaplibreMap(
         modifier = modifier,
         state = mapState,
+        cameraPadding = cameraPadding,
         // Honour what the source can actually serve, as the OSMdroid map did.
         cameraConstraints =
         CameraConstraints(minZoom = zoomRange.start.toDouble(), maxZoom = zoomRange.endInclusive.toDouble()),

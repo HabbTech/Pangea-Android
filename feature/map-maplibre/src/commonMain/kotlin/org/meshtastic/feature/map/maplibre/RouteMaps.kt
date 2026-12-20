@@ -17,6 +17,7 @@
 package org.meshtastic.feature.map.maplibre
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +40,10 @@ import org.maplibre.compose.location.updateCamera
 import org.maplibre.compose.material3.LocationPuckDefaults
 import org.maplibre.spatialk.geojson.Position
 import org.meshtastic.core.model.pangea.RoutePoint
+import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.core.ui.util.RouteRecorderMapControls
 import org.meshtastic.feature.map.maplibre.component.MeshMapOrnaments
+import org.meshtastic.feature.map.maplibre.component.RecorderMapOrnaments
 import org.meshtastic.feature.map.maplibre.component.customRasterBasemaps
 import org.meshtastic.feature.map.maplibre.component.rememberBasemapSelection
 import org.meshtastic.feature.map.maplibre.layers.MapRoute
@@ -121,7 +124,13 @@ fun MapLibreRouteRecorderMap(
         }
     }
     Box(modifier) {
-        SecondaryMapSurface(mapState = mapState, basemaps = basemaps, ornaments = MeshMapOrnaments)
+        SecondaryMapSurface(
+            mapState = mapState,
+            basemaps = basemaps,
+            ornaments = RecorderMapOrnaments,
+            // The recorder's map runs under the floating tab bar; the logo and the credit have to stay in view.
+            cameraPadding = PaddingValues(bottom = LocalIosBottomInset.current),
+        )
         val camera = mapState.cameraPosition
         val pitched = camera.tilt > 1.0
         RouteRecorderMapControls(

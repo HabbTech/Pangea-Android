@@ -16,11 +16,14 @@
  */
 package org.meshtastic.feature.map.maplibre.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.maplibre.compose.overlay.AttributionLinks
 import org.maplibre.compose.overlay.ExpandingAttributionButton
 import org.maplibre.compose.overlay.LocalCameraPadding
@@ -73,3 +76,35 @@ internal val PlainMapOrnaments: MaplibreOverlay = MaplibreOverlay {
 
 /** The map style button's 44 dp and its margins, kept clear at the bottom's end. */
 private val StyleButtonRoom = 64.dp
+
+/**
+ * The Route Recorder's ornaments: the attribution button over the logo at the bottom's start, in the room beside the
+ * record button, which stands in the middle of the bottom edge where the library's own row of ornaments would run under
+ * it.
+ */
+internal val RecorderMapOrnaments: MaplibreOverlay = MaplibreOverlay {
+    Column(
+        Modifier.align(Alignment.BottomStart)
+            .fillMaxWidth(RECORDER_ORNAMENT_SHARE)
+            .padding(LocalCameraPadding.current)
+            .padding(MaplibreOverlay.Spacing),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        ExpandingAttributionButton(
+            contentAlignment = Alignment.BottomStart,
+            expandedContent = { attributions, textStyle ->
+                // A size down, so the sources' names fit the narrow room whole.
+                AttributionLinks(
+                    attributions = attributions,
+                    textStyle = textStyle.copy(fontSize = RecorderCreditSize),
+                    breakWithinAttribution = true,
+                )
+            },
+        )
+        MaplibreLogo()
+    }
+}
+
+/** The share of the map's width to the start of the record button. */
+private const val RECORDER_ORNAMENT_SHARE = 0.38f
+private val RecorderCreditSize = 11.sp

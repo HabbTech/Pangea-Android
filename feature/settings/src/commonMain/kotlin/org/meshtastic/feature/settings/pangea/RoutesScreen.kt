@@ -144,7 +144,11 @@ private fun RouteList(
         showRadioChip = false,
     ) {
         item(key = "import") {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            // The iPhone's capsule starts 22.7 pt under the bar.
+            Box(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.7.dp, bottom = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 IosButton(
                     text = stringResource(Res.string.pangea_import_route),
                     onClick = onImport,
