@@ -112,6 +112,12 @@ class PangeaChatsViewModel(
     /** Pangea standard mode hides mesh detail; Expert Mode shows it. */
     val expertModeEnabled: StateFlow<Boolean> = uiPrefs.expertModeEnabled
 
+    /** True while the Messages tip may still be shown: it appears [MESSAGES_TIP_SHOWINGS] times, as on iOS. */
+    fun mayShowMessagesTip(): Boolean = uiPrefs.messagesTipShown.value < MESSAGES_TIP_SHOWINGS
+
+    /** Call once each time the Messages tip is put on screen. */
+    fun messagesTipWasShown() = uiPrefs.setMessagesTipShown(uiPrefs.messagesTipShown.value + 1)
+
     /** A pangea:// link opened from outside the app. */
     val pendingLink: StateFlow<String?> = linkInbox.pending
 
@@ -362,3 +368,6 @@ class PangeaChatsViewModel(
         const val STOP_TIMEOUT = 5_000L
     }
 }
+
+/** How many times the Messages tip is shown before it stays away, as on the iPhone app. */
+private const val MESSAGES_TIP_SHOWINGS = 3

@@ -71,6 +71,13 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { it[KEY_EVERYONE_NEARBY_NOTIFICATIONS] = enabled } }
     }
 
+    override val messagesTipShown: StateFlow<Int> =
+        dataStore.data.map { it[KEY_MESSAGES_TIP_SHOWN] ?: 0 }.stateIn(scope, SharingStarted.Eagerly, 0)
+
+    override fun setMessagesTipShown(count: Int) {
+        scope.launch { dataStore.edit { it[KEY_MESSAGES_TIP_SHOWN] = count } }
+    }
+
     override val powerMode: StateFlow<PowerMode> =
         dataStore.data
             .map { PowerMode.fromName(it[KEY_POWER_MODE]) }
@@ -349,6 +356,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_APP_INTRO_COMPLETED = booleanPreferencesKey("app_intro_completed")
         val KEY_EXPERT_MODE_ENABLED = booleanPreferencesKey("expert-mode-enabled")
         val KEY_EVERYONE_NEARBY_NOTIFICATIONS = booleanPreferencesKey("pangea-everyone-nearby-notifications")
+        val KEY_MESSAGES_TIP_SHOWN = intPreferencesKey("pangea-messages-tip-shown")
         val KEY_POWER_MODE = stringPreferencesKey("power_mode")
         val KEY_THEME = intPreferencesKey("theme")
         private val KEY_UNITS_OVERRIDE = intPreferencesKey("units_override")

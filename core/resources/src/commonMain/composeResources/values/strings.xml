@@ -1636,6 +1636,7 @@
     <string name="pangea_match_device">Match Device</string>
     <string name="pangea_message_someone">Message Someone</string>
     <string name="pangea_message_someone_title">Message someone</string>
+    <string name="pangea_messages_tip">Send channel broadcasts and direct messages. Long press any message for actions like copy, reply, react, and delivery details.</string>
     <string name="pangea_messaging">Messaging</string>
     <string name="pangea_module_configuration">Module Configuration</string>
     <string name="pangea_more">More</string>

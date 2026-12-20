@@ -104,6 +104,14 @@ interface UiPrefs {
 
     fun setEveryoneNearbyNotifications(enabled: Boolean)
 
+    /**
+     * Pangea: how many times the Messages tip has been shown (Expert Mode's Messages page). The iPhone app shows it
+     * three times and then never again.
+     */
+    val messagesTipShown: StateFlow<Int>
+
+    fun setMessagesTipShown(count: Int)
+
     /** The user-selected [PowerMode]; the effective mode may be more aggressive (see PowerModeManager). */
     val powerMode: StateFlow<PowerMode>
 

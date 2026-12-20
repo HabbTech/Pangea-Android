@@ -291,8 +291,13 @@ fun ContactsScreen(
                 remember(contacts) { contacts.partition { it.contactKey.endsWith(NodeAddress.ID_BROADCAST) } }
             val unreadCountTotal by viewModel.unreadCountTotal.collectAsStateWithLifecycle(0)
             when (section) {
-                null ->
+                null -> {
+                    // The tip shows the first few times the page is opened; whether it does is settled once per
+                    // visit, so counting this showing doesn't take it away again.
+                    val showTip = remember { pangeaViewModel.mayShowMessagesTip() }
+                    LaunchedEffect(Unit) { if (showTip) pangeaViewModel.messagesTipWasShown() }
                     IosExpertMessagesScreen(
+                        showTip = showTip,
                         channelCount = channelChats.size,
                         unreadCount = unreadCountTotal,
                         connected = connectionState is ConnectionState.Connected,
@@ -310,6 +315,7 @@ fun ContactsScreen(
                             GroupInvitesSection(viewModel = pangeaViewModel, onJoin = onNavigateToMessages)
                         },
                     )
+                }
 
                 ExpertChatSection.CHANNELS,
                 ExpertChatSection.DIRECT,

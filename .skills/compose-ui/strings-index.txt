@@ -1600,6 +1600,7 @@ pangea_map_whos_here
 pangea_match_device
 pangea_message_someone
 pangea_message_someone_title
+pangea_messages_tip
 pangea_messaging
 pangea_module_configuration
 pangea_more

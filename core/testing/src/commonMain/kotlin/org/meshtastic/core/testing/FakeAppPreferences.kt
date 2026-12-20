@@ -102,6 +102,12 @@ class FakeUiPrefs : UiPrefs {
         everyoneNearbyNotifications.value = enabled
     }
 
+    override val messagesTipShown = MutableStateFlow(0)
+
+    override fun setMessagesTipShown(count: Int) {
+        messagesTipShown.value = count
+    }
+
     override val powerMode = MutableStateFlow(PowerMode.STANDARD)
 
     override fun setPowerMode(mode: PowerMode) {

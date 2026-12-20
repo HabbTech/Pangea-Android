@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,7 @@ import org.meshtastic.core.resources.direct_messages
 import org.meshtastic.core.resources.filter_settings
 import org.meshtastic.core.resources.mark_as_read
 import org.meshtastic.core.resources.messages
+import org.meshtastic.core.resources.pangea_messages_tip
 import org.meshtastic.core.resources.pangea_more
 import org.meshtastic.core.resources.pangea_new_message
 import org.meshtastic.core.ui.component.MeshtasticImportFAB
@@ -59,6 +61,7 @@ import org.meshtastic.core.ui.ios.IosLargeTitleScreen
 import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuItem
 import org.meshtastic.core.ui.ios.IosRuleThickness
+import org.meshtastic.core.ui.ios.IosTipCard
 import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.ios.rule
@@ -87,6 +90,7 @@ internal fun IosExpertMessagesScreen(
     onImport: (String) -> Unit,
     onShareChannels: () -> Unit,
     modifier: Modifier = Modifier,
+    showTip: Boolean = false,
     header: @Composable () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize()) {
@@ -94,44 +98,7 @@ internal fun IosExpertMessagesScreen(
             title = stringResource(Res.string.messages),
             grouped = false,
             leading = { PangeaLogoButton() },
-            trailing = {
-                var more by remember { mutableStateOf(false) }
-                Box {
-                    IosGlassIconButton(
-                        icon = IosIcons.Ellipsis,
-                        contentDescription = stringResource(Res.string.pangea_more),
-                        onClick = { more = true },
-                        tint = Ios.colors.tint,
-                    )
-                    IosMenu(expanded = more, onDismissRequest = { more = false }) {
-                        if (unreadCount > 0) {
-                            IosMenuItem(
-                                text = stringResource(Res.string.mark_as_read),
-                                icon = IosIcons.CheckCircle,
-                                onClick = {
-                                    more = false
-                                    onMarkAllRead()
-                                },
-                            )
-                        }
-                        IosMenuItem(
-                            text = stringResource(Res.string.filter_settings),
-                            icon = IosIcons.FilterCircle,
-                            onClick = {
-                                more = false
-                                onFilterSettings()
-                            },
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                IosGlassIconButton(
-                    icon = IosIcons.Compose,
-                    contentDescription = stringResource(Res.string.pangea_new_message),
-                    onClick = onCompose,
-                    tint = Ios.colors.tint,
-                )
-            },
+            trailing = { MessagesBarButtons(unreadCount, onMarkAllRead, onFilterSettings, onCompose) },
         ) {
             item(key = "messages-header") { header() }
             item(key = "messages-rule") { SectionRule(Modifier.padding(top = TitleToFirstRule)) }
@@ -143,6 +110,16 @@ internal fun IosExpertMessagesScreen(
             item(key = "messages-direct") {
                 SectionRow(IosIcons.Person, stringResource(Res.string.direct_messages), null) {
                     onOpen(ExpertChatSection.DIRECT)
+                }
+            }
+            if (showTip) {
+                item(key = "messages-tip") {
+                    IosTipCard(
+                        icon = IosIcons.BubblesTwo,
+                        title = stringResource(Res.string.messages),
+                        message = stringResource(Res.string.pangea_messages_tip),
+                        modifier = Modifier.padding(start = IosInset, end = IosInset, top = TipBelowRows),
+                    )
                 }
             }
         }
@@ -158,6 +135,55 @@ internal fun IosExpertMessagesScreen(
         }
     }
 }
+
+/** The Messages page's bar buttons: More (mark all as read, filters), which iOS doesn't have here, and compose. */
+@Composable
+private fun RowScope.MessagesBarButtons(
+    unreadCount: Int,
+    onMarkAllRead: () -> Unit,
+    onFilterSettings: () -> Unit,
+    onCompose: () -> Unit,
+) {
+    var more by remember { mutableStateOf(false) }
+    Box {
+        IosGlassIconButton(
+            icon = IosIcons.Ellipsis,
+            contentDescription = stringResource(Res.string.pangea_more),
+            onClick = { more = true },
+            tint = Ios.colors.tint,
+        )
+        IosMenu(expanded = more, onDismissRequest = { more = false }) {
+            if (unreadCount > 0) {
+                IosMenuItem(
+                    text = stringResource(Res.string.mark_as_read),
+                    icon = IosIcons.CheckCircle,
+                    onClick = {
+                        more = false
+                        onMarkAllRead()
+                    },
+                )
+            }
+            IosMenuItem(
+                text = stringResource(Res.string.filter_settings),
+                icon = IosIcons.FilterCircle,
+                onClick = {
+                    more = false
+                    onFilterSettings()
+                },
+            )
+        }
+    }
+    Spacer(Modifier.width(12.dp))
+    IosGlassIconButton(
+        icon = IosIcons.Compose,
+        contentDescription = stringResource(Res.string.pangea_new_message),
+        onClick = onCompose,
+        tint = Ios.colors.tint,
+    )
+}
+
+/** How far under the rows iOS sets the Messages tip (to the tip of its arrow). */
+private val TipBelowRows = 69.5.dp
 
 /** The gap iOS leaves between the large title and the first rule. */
 private val TitleToFirstRule = 5.5.dp
