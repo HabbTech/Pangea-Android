@@ -38,6 +38,12 @@ data class Contact(
      * [lastMessageText] rather than presenting it under this person's name and picture.
      */
     val lastMessageUnconfirmed: Boolean = false,
+    /** For a direct chat: whether the other radio has a public key. Null for a channel, which has none to show. */
+    val hasPublicKey: Boolean? = null,
+    /** For a direct chat: the other radio's key no longer matches the one this phone knew. */
+    val keyMismatch: Boolean = false,
+    /** For a direct chat: the other radio is one of the user's favourites. */
+    val isFavorite: Boolean = false,
 )
 
 data class ContactSettings(

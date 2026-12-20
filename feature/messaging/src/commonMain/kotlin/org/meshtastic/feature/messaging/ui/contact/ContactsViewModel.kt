@@ -177,6 +177,9 @@ class ContactsViewModel(
                     } else {
                         null
                     },
+                    hasPublicKey = if (toBroadcast || isRetired) null else node.hasPKC,
+                    keyMismatch = !toBroadcast && !isRetired && node.mismatchKey,
+                    isFavorite = !toBroadcast && !isRetired && node.isFavorite,
                 )
             }
         }

@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.model.Contact
@@ -66,6 +65,7 @@ import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.contact_draft_prefix
 import org.meshtastic.core.resources.delete
+import org.meshtastic.core.resources.favorite
 import org.meshtastic.core.resources.navigate_back
 import org.meshtastic.core.resources.pangea_message_someone
 import org.meshtastic.core.resources.pangea_mute
@@ -83,6 +83,8 @@ import org.meshtastic.core.ui.component.PangeaAvatar
 import org.meshtastic.core.ui.component.PangeaLogoButton
 import org.meshtastic.core.ui.component.SecurityIcon
 import org.meshtastic.core.ui.component.rememberAvatarBitmap
+import org.meshtastic.core.ui.icon.Favorite
+import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
@@ -104,7 +106,7 @@ import org.meshtastic.proto.ChannelSet
 
 /** Where a chat row's text starts: 16 margin + 46 avatar + 12 gap, as measured on the iPhone app. */
 private val RowTextStart = 74.dp
-private val AvatarSize = 46.dp
+internal val AvatarSize = 46.dp
 
 /**
  * Chats in standard mode, drawn like the Pangea iPhone app: large title, the logo and compose buttons, and a plain list
@@ -253,7 +255,7 @@ private val ExpertRowMargin = 22.5.dp
 private val ExpertAvatarGap = 6.3.dp
 
 /** The `.brightness(0.2)` iOS gives the unread dot and a channel's number circle. */
-private const val IOS_BRIGHTEN = 0.2f
+internal const val IOS_BRIGHTEN = 0.2f
 
 /** iOS's unread count: bold caption on a 22 pt capsule, a circle for one digit. */
 private val UnreadBadgeHeight = 22.dp
@@ -336,6 +338,7 @@ private fun IosChatRow(
                             }
                             Spacer(Modifier.width(11.dp))
                         }
+                        if (expert && !isChannel) ContactKeyIcon(contact)
                         Text(
                             contact.longName,
                             style = Ios.type.headline,
@@ -344,6 +347,14 @@ private fun IosChatRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
+                        if (expert && contact.isFavorite) {
+                            Icon(
+                                MeshtasticIcons.Favorite,
+                                contentDescription = stringResource(Res.string.favorite),
+                                tint = c.systemYellow,
+                                modifier = Modifier.padding(start = 8.dp).size(20.dp),
+                            )
+                        }
                         Text(
                             contact.lastMessageTime?.let { DateFormatter.formatShortDate(it) }.orEmpty(),
                             // Expert Mode's lists are the upstream ones: footnote in the app's on-surface colour.
@@ -463,18 +474,6 @@ internal fun IosChatAvatar(
         size = size,
         modifier = modifier,
     )
-}
-
-/** A channel in Expert Mode: its slot number on an orange circle, as on the iPhone app. */
-@Composable
-private fun ChannelNumberAvatar(index: Int) {
-    Box(
-        // iOS: the accent fill with `.brightness(0.2)`, and the number as large as the circle allows.
-        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tintFill.brightened(IOS_BRIGHTEN)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(index.toString(), style = Ios.type.title1.copy(fontSize = 31.sp), color = Color.White)
-    }
 }
 
 @Composable
