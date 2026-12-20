@@ -16,6 +16,9 @@
  */
 package org.meshtastic.core.ui.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,10 +36,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -56,10 +62,15 @@ import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.LocalIosColors
 import org.meshtastic.core.ui.ios.elevated
+import org.meshtastic.core.ui.util.IosAlertWindowMotion
 import org.meshtastic.core.ui.util.annotatedStringFromHtml
 
 /** An iOS 26 alert's corners, and how wide it gets. */
 private val AlertCorner = 32.dp
+
+/** An alert starts this much larger than life and settles to size in about a third of a second. */
+private const val ALERT_START_SCALE = 1.12f
+private val AlertSettle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 520f)
 private val AlertMaxWidth = 300.dp
 private val AlertMaxHeight = 600.dp
 
@@ -133,10 +144,18 @@ fun MeshtasticDialog(
         onDismissRequest = { if (dismissable) (onDismissRequest ?: onDismiss)?.invoke() },
         properties = DialogProperties(dismissOnBackPress = dismissable, dismissOnClickOutside = dismissable),
     ) {
+        // An alert arrives as on iOS: slightly large, settling to size as it fades in.
+        IosAlertWindowMotion()
+        val settle = remember { Animatable(ALERT_START_SCALE) }
+        LaunchedEffect(Unit) { settle.animateTo(1f, AlertSettle) }
         CompositionLocalProvider(LocalIosColors provides c) {
             Column(
                 modifier =
                 modifier
+                    .graphicsLayer {
+                        scaleX = settle.value
+                        scaleY = settle.value
+                    }
                     .widthIn(max = AlertMaxWidth)
                     .heightIn(max = AlertMaxHeight)
                     .fillMaxWidth()

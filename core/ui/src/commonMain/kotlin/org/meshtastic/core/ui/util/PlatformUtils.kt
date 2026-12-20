@@ -104,6 +104,13 @@ expect val bleScanRequiresLocationServices: Boolean
 @Composable expect fun isContrastIncreased(): Boolean
 
 /**
+ * Call from inside a dialog's content to make its window arrive and leave as an iOS alert's does: fading in place, with
+ * the screen behind dimming along with it, instead of Android's scale-up. Does nothing where the platform draws dialogs
+ * without a window animation.
+ */
+@Composable expect fun IosAlertWindowMotion()
+
+/**
  * Returns whether Bluetooth is currently turned off at the system level (the adapter exists but is disabled). Always
  * `false` on devices without Bluetooth and on platforms where the concept doesn't apply.
  */

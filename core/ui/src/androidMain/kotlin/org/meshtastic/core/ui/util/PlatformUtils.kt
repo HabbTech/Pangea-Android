@@ -39,11 +39,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -59,6 +61,7 @@ import org.meshtastic.core.common.gpsDisabled
 import org.meshtastic.core.common.hasBluetoothLe
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.common.util.ioDispatcher
+import org.meshtastic.core.ui.R
 import java.net.URLEncoder
 
 @Composable
@@ -266,6 +269,13 @@ actual fun isContrastIncreased(): Boolean {
                 it >= INCREASED_CONTRAST
             } == true
     }
+}
+
+@Composable
+actual fun IosAlertWindowMotion() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    // Set before the window is first shown, so its arrival uses it too.
+    SideEffect { window.setWindowAnimations(R.style.IosAlertWindow) }
 }
 
 @Composable
