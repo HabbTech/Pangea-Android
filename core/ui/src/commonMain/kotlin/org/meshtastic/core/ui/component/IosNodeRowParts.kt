@@ -67,7 +67,7 @@ private fun gradientColour(stops: List<Color>, fraction: Float): Color {
 }
 
 /** The iPhone's symbol and colour for each security state (`NodeSecurityIndicator.glyph`). */
-internal fun NodeSecurityIndicator.iosGlyph(c: IosColors): Pair<ImageVector, Color> = when (this) {
+fun NodeSecurityIndicator.iosGlyph(c: IosColors): Pair<ImageVector, Color> = when (this) {
     NodeSecurityIndicator.KEY_MISMATCH -> IosIcons.KeySlash to c.brandRed
     NodeSecurityIndicator.VERIFIED_CONTACT -> IosIcons.PersonShield to c.brandGreen
     NodeSecurityIndicator.SIGNED_NODE -> IosIcons.RadioShield to c.brandGreen
@@ -76,7 +76,7 @@ internal fun NodeSecurityIndicator.iosGlyph(c: IosColors): Pair<ImageVector, Col
 }
 
 /** The iPhone's symbol for each role (`DeviceRoles.systemName`); a role it has none for gets its "figure". */
-internal fun Config.DeviceConfig.Role.iosIcon(): ImageVector = when (this) {
+fun Config.DeviceConfig.Role.iosIcon(): ImageVector = when (this) {
     Config.DeviceConfig.Role.CLIENT -> IosIcons.AppsIphone
 
     Config.DeviceConfig.Role.CLIENT_MUTE -> IosIcons.SpeakerSlash

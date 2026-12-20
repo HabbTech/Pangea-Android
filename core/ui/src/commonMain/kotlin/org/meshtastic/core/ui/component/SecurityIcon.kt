@@ -74,6 +74,9 @@ import org.meshtastic.core.resources.security_icon_insecure_precise_only
 import org.meshtastic.core.resources.security_icon_secure
 import org.meshtastic.core.resources.security_icon_warning_precise_mqtt
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.brandGreen
+import org.meshtastic.core.ui.ios.brandRed
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.theme.StatusColors.StatusRed
@@ -146,6 +149,21 @@ enum class SecurityState(
         badgeIcon = Res.drawable.ic_warning,
         badgeIconColor = { colorScheme.StatusYellow },
     ),
+}
+
+/** The iPhone's symbol for the state (`ChannelLock`): a closed lock on an encrypted channel, an open one otherwise. */
+val SecurityState.iosIcon: ImageVector
+    get() = if (this == SecurityState.SECURE) IosIcons.LockFill else IosIcons.LockOpenFill
+
+/** The iPhone's colour for the state: its own green and red, and the system's yellow. */
+@Composable
+fun SecurityState.iosColor(): Color {
+    val c = Ios.colors
+    return when (this) {
+        SecurityState.SECURE -> c.brandGreen
+        SecurityState.INSECURE_NO_PRECISE -> c.systemYellow
+        else -> c.brandRed
+    }
 }
 
 /**
@@ -233,8 +251,8 @@ fun SecurityIcon(
         },
     ) {
         SecurityIconDisplay(
-            icon = vectorResource(securityState.icon),
-            mainIconTint = securityState.color(),
+            icon = securityState.iosIcon,
+            mainIconTint = securityState.iosColor(),
             contentDescription = fullContentDescription,
             badgeIcon = securityState.badgeIcon?.let { vectorResource(it) },
             badgeIconColor = securityState.badgeIconColor(),

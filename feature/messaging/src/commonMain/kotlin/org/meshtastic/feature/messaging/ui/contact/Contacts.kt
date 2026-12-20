@@ -116,6 +116,8 @@ import org.meshtastic.core.ui.pangea.SetupProfilePrompt
 import org.meshtastic.core.ui.util.parseDeepLinkOrInvalid
 import org.meshtastic.core.ui.util.rememberShowToastResource
 import org.meshtastic.feature.messaging.pangea.AvatarVisual
+import org.meshtastic.feature.messaging.pangea.ChannelsHelpSheet
+import org.meshtastic.feature.messaging.pangea.DirectMessagesHelpSheet
 import org.meshtastic.feature.messaging.pangea.ExpertChatSection
 import org.meshtastic.feature.messaging.pangea.GroupInvitesSection
 import org.meshtastic.feature.messaging.pangea.IosChatsScreen
@@ -342,6 +344,10 @@ fun ContactsScreen(
                         expert = true,
                         channels = channels,
                         searchPlaceholder = if (isChannels) null else stringResource(Res.string.pangea_find_contact),
+                        // iOS's help button at the foot of both lists.
+                        help = { dismiss ->
+                            if (isChannels) ChannelsHelpSheet(dismiss) else DirectMessagesHelpSheet(dismiss)
+                        },
                     )
                 }
             }

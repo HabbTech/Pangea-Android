@@ -41,11 +41,8 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.pangea_encrypted
 import org.meshtastic.core.resources.pangea_no_public_key
 import org.meshtastic.core.resources.pangea_public_key_mismatch
-import org.meshtastic.core.ui.icon.KeyOff
-import org.meshtastic.core.ui.icon.Lock
-import org.meshtastic.core.ui.icon.LockOpen
-import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.brandGreen
 import org.meshtastic.core.ui.ios.brandRed
 import org.meshtastic.core.ui.ios.brightened
@@ -60,9 +57,9 @@ internal fun RowScope.ContactKeyIcon(contact: Contact) {
     val c = Ios.colors
     val (icon, tint, label) =
         when {
-            contact.keyMismatch -> Triple(MeshtasticIcons.KeyOff, c.brandRed, Res.string.pangea_public_key_mismatch)
-            hasKey -> Triple(MeshtasticIcons.Lock, c.brandGreen, Res.string.pangea_encrypted)
-            else -> Triple(MeshtasticIcons.LockOpen, c.systemYellow, Res.string.pangea_no_public_key)
+            contact.keyMismatch -> Triple(IosIcons.KeySlash, c.brandRed, Res.string.pangea_public_key_mismatch)
+            hasKey -> Triple(IosIcons.LockFill, c.brandGreen, Res.string.pangea_encrypted)
+            else -> Triple(IosIcons.LockOpenFill, c.systemYellow, Res.string.pangea_no_public_key)
         }
     Icon(icon, contentDescription = stringResource(label), tint = tint, modifier = Modifier.size(18.dp))
     Spacer(Modifier.width(11.dp))

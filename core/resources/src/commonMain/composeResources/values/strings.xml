@@ -1410,6 +1410,7 @@
     <string name="pangea_channel">Channel</string>
     <string name="pangea_channel_details">Channel Details</string>
     <string name="pangea_channel_legend">What the channel icons mean</string>
+    <string name="pangea_channels_help_title">Channels Help</string>
     <string name="pangea_chat_icon">Chat Icon</string>
     <string name="pangea_chat_icon_hint">Only you see this icon.</string>
     <string name="pangea_choose_photo">Choose Photo</string>
@@ -1459,6 +1460,7 @@
     <string name="pangea_device_options">Device Options</string>
     <string name="pangea_device_screen">Device Screen</string>
     <string name="pangea_device_section">Device</string>
+    <string name="pangea_direct_help_title">Direct Messages Help</string>
     <string name="pangea_discovery_beacon_channels">Beacon Channels</string>
     <string name="pangea_discovery_beacon_footer">Private channels advertised by beacons. Selecting one tunes the scan to that mesh so its traffic can be decoded.</string>
     <string name="pangea_discovery_dwell_duration">Dwell Duration</string>
@@ -1544,11 +1546,14 @@
     <string name="pangea_group_name">Group name</string>
     <string name="pangea_group_name_rules">Only people you invite can read this group. Names can be up to 11 letters.</string>
     <string name="pangea_help_apple_watch">Apple Watch</string>
+    <string name="pangea_help_channel_icons">Channel Icons</string>
+    <string name="pangea_help_channel_index">Channel Index</string>
     <string name="pangea_help_connecting_radios">Connecting Radios</string>
     <string name="pangea_help_contacts_profiles">Contacts &amp; Profiles</string>
     <string name="pangea_help_expert_guides">Expert Mode Guides</string>
     <string name="pangea_help_expert_section">Expert Mode</string>
     <string name="pangea_help_faq">FAQ</string>
+    <string name="pangea_help_favorites_text">Favorites and nodes with recent messages show up at the top of the contact list.</string>
     <string name="pangea_help_firmware_updates">Firmware Updates</string>
     <string name="pangea_help_footer">Guides open in your browser.</string>
     <string name="pangea_help_getting_started">Getting Started</string>
@@ -1556,12 +1561,17 @@
     <string name="pangea_help_guides">Guides</string>
     <string name="pangea_help_limits">Limits</string>
     <string name="pangea_help_local_mesh_discovery">Local Mesh Discovery</string>
+    <string name="pangea_help_location_channel_text">Marks the channel currently used for position broadcasts.</string>
     <string name="pangea_help_logs_storage">Logs &amp; File Storage</string>
+    <string name="pangea_help_long_press">Long Press Actions</string>
+    <string name="pangea_help_long_press_text">Long press to favorite or mute the contact or delete a conversation.</string>
     <string name="pangea_help_map">Map &amp; Waypoints</string>
     <string name="pangea_help_map_standard">Map</string>
     <string name="pangea_help_messaging">Messaging</string>
     <string name="pangea_help_mqtt">MQTT</string>
     <string name="pangea_help_nodes">Nodes</string>
+    <string name="pangea_help_primary_channel">Primary Channel</string>
+    <string name="pangea_help_primary_channel_text">A channel index of 0 indicates the primary channel where broadcast packets are sent. On firmware 2.6.10 and later, location data is broadcast from the first channel where it is enabled.</string>
     <string name="pangea_help_privacy_security">Privacy &amp; Security</string>
     <string name="pangea_help_report_problem">Report a Problem</string>
     <string name="pangea_help_search">Search guides</string>
@@ -1813,6 +1823,7 @@
     <string name="pangea_share_group_subtitle">Anyone who scans this can read and send messages in this group.</string>
     <string name="pangea_share_qr_code">Share QR Code</string>
     <string name="pangea_share_qr_link">Share QR Code &amp; Link</string>
+    <string name="pangea_show_help">Show help</string>
     <string name="pangea_show_qr">Show QR</string>
     <string name="pangea_show_signal_details">Show signal on messages</string>
     <string name="pangea_show_signal_details_summary">Show each received message's signal, hops and route under its bubble. The iPhone app keeps these in the message's details.</string>

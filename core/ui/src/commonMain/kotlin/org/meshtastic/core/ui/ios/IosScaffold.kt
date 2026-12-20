@@ -68,6 +68,13 @@ import org.meshtastic.core.resources.navigate_back
 @Suppress("CompositionLocalAllowlist")
 val LocalIosBottomInset = compositionLocalOf { 0.dp }
 
+/**
+ * Where the iPhone app floats a list's glass buttons (help at the start, filters at the end): 6 dp in from the screen's
+ * edge, and this far above the floating tab bar's room.
+ */
+val IosFloatingButtonEdge = 6.dp
+val IosFloatingButtonAboveBar = 10.dp
+
 /** Height of the top bar row that holds the glass buttons (below the status bar). */
 private val TopBarHeight = 60.dp
 

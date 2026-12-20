@@ -75,10 +75,8 @@ import org.meshtastic.core.resources.public_key
 import org.meshtastic.core.resources.status_message
 import org.meshtastic.core.resources.uptime
 import org.meshtastic.core.ui.component.determineSignalQuality
+import org.meshtastic.core.ui.component.iosIcon
 import org.meshtastic.core.ui.component.label
-import org.meshtastic.core.ui.icon.Lock
-import org.meshtastic.core.ui.icon.LockOpen
-import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.role
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosAccessory
@@ -86,6 +84,7 @@ import org.meshtastic.core.ui.ios.IosBatteryGauge
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosRow
 import org.meshtastic.core.ui.ios.IosSection
+import org.meshtastic.core.ui.ios.brandGreen
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.util.LocalModemPreset
 import org.meshtastic.core.ui.util.LocalNoiseFloor
@@ -186,7 +185,7 @@ internal fun NodeIdentitySection(node: Node, isLocal: Boolean) {
         }
         IosRow(
             title = stringResource(Res.string.pangea_role),
-            icon = MeshtasticIcons.role(node.user.role),
+            icon = node.user.role.iosIcon(),
             value = stringResource(node.user.role.label),
             valueColor = c.label,
         )
@@ -214,8 +213,8 @@ internal fun NodeIdentitySection(node: Node, isLocal: Boolean) {
             ?.let { uptime ->
                 IosRow(
                     title = stringResource(Res.string.uptime),
-                    icon = IosIcons.CheckCircleFill,
-                    iconTint = c.systemGreen,
+                    icon = IosIcons.CheckCircleTwoTone,
+                    iconTint = c.brandGreen,
                     value = formatUptime(uptime),
                     valueColor = c.label,
                 )
@@ -310,7 +309,7 @@ private fun PublicKeyRow(node: Node) {
         IosRow(
             title = stringResource(Res.string.pangea_no_public_key),
             subtitle = stringResource(Res.string.pangea_no_public_key_text),
-            icon = MeshtasticIcons.LockOpen,
+            icon = IosIcons.LockOpenFill,
             iconTint = c.systemYellow,
         )
         return
@@ -321,8 +320,8 @@ private fun PublicKeyRow(node: Node) {
     val encoded = Base64.Default.encode(key.toByteArray()).trim()
     IosRow(
         title = label,
-        icon = MeshtasticIcons.Lock,
-        iconTint = c.systemGreen,
+        icon = IosIcons.LockFill,
+        iconTint = c.brandGreen,
         accessory =
         IosAccessory.Custom {
             Row(

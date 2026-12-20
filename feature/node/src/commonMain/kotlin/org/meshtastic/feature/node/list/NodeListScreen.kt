@@ -93,6 +93,7 @@ import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosAccessory
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
+import org.meshtastic.core.ui.ios.IosFloatingButtonEdge
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosRow
@@ -417,13 +418,13 @@ fun NodeListScreen(
                 contentDescription = stringResource(Res.string.node_list_help_title),
                 onClick = { showHelpSheet = true },
                 tint = Ios.colors.tint,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 22.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = IosFloatingButtonEdge, bottom = 27.dp),
             )
             NodeSortButton(
                 currentSortOption = state.sort,
                 onSortSelect = viewModel::setSortOption,
                 toggles = filterToggles,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = IosFloatingButtonEdge, bottom = 27.dp),
                 extraItems = { dismiss ->
                     IosRow(
                         title = stringResource(Res.string.hop_histogram_title),

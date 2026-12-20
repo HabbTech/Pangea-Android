@@ -131,71 +131,74 @@ internal fun IosChatsScreen(
     expert: Boolean = false,
     channels: ChannelSet? = null,
     searchPlaceholder: String? = null,
+    help: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val ordered = remember(contacts, expert, query) { orderChats(contacts, expert, query) }
-    IosLargeTitleScreen(
-        title = title ?: stringResource(Res.string.pangea_tab_chats),
-        grouped = false,
-        listState = listState,
-        modifier = modifier,
-        leading = {
-            if (onBack != null) {
-                IosGlassIconButton(
-                    icon = IosIcons.ChevronLeft,
-                    contentDescription = stringResource(Res.string.navigate_back),
-                    onClick = onBack,
-                )
-            } else {
-                PangeaLogoButton()
-            }
-        },
-        trailing = if (showCompose) composeButton(onCompose, onComposeGroup) else null,
-    ) {
-        item(key = "chats-header") { header() }
-        if (searchPlaceholder != null) {
-            item(key = "chats-search") {
-                IosSearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = searchPlaceholder,
-                    glass = false,
-                    // Where iOS puts a list's search field under the large title, and the first rule under it.
-                    modifier = Modifier.padding(start = IosInset, end = IosInset, top = 6.5.dp, bottom = 8.dp),
-                )
-            }
-        }
-        if (ordered.isEmpty()) {
-            if (!expert) item(key = "chats-empty") { NoChatsYet(onCompose = onCompose, onNewGroup = onNewGroup) }
-        } else {
-            item(key = "chats-top-rule") {
-                Column {
-                    // The gap iOS leaves between the large title and a plain list's first rule.
-                    Spacer(Modifier.height(TitleToFirstRule))
-                    Rule(start = if (expert) IosInset else RowTextStart)
+    Box(modifier) {
+        IosLargeTitleScreen(
+            title = title ?: stringResource(Res.string.pangea_tab_chats),
+            grouped = false,
+            listState = listState,
+            leading = {
+                if (onBack != null) {
+                    IosGlassIconButton(
+                        icon = IosIcons.ChevronLeft,
+                        contentDescription = stringResource(Res.string.navigate_back),
+                        onClick = onBack,
+                    )
+                } else {
+                    PangeaLogoButton()
                 }
-            }
-            items(ordered, key = { it.contactKey }) { contact ->
-                SwipeableContactRow(
-                    contact = contact,
-                    enabled = true,
-                    onMute = { onToggleMute(contact) },
-                    onDelete = { onDelete(contact) },
-                ) {
-                    IosChatRow(
-                        contact = contact,
-                        expert = expert,
-                        channels = channels,
-                        onClick = { onOpen(contact) },
-                        onToggleMute = { onToggleMute(contact) },
-                        onTogglePin = { onTogglePin(contact) },
-                        onDelete = { onDelete(contact) },
+            },
+            trailing = if (showCompose) composeButton(onCompose, onComposeGroup) else null,
+        ) {
+            item(key = "chats-header") { header() }
+            if (searchPlaceholder != null) {
+                item(key = "chats-search") {
+                    IosSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = searchPlaceholder,
+                        glass = false,
+                        // Where iOS puts a list's search field under the large title, and the first rule under it.
+                        modifier = Modifier.padding(start = IosInset, end = IosInset, top = 6.5.dp, bottom = 8.dp),
                     )
                 }
             }
-            item(key = "chats-bottom-rule") { Rule(start = IosInset) }
+            if (ordered.isEmpty()) {
+                if (!expert) item(key = "chats-empty") { NoChatsYet(onCompose = onCompose, onNewGroup = onNewGroup) }
+            } else {
+                item(key = "chats-top-rule") {
+                    Column {
+                        // The gap iOS leaves between the large title and a plain list's first rule.
+                        Spacer(Modifier.height(TitleToFirstRule))
+                        Rule(start = if (expert) IosInset else RowTextStart)
+                    }
+                }
+                items(ordered, key = { it.contactKey }) { contact ->
+                    SwipeableContactRow(
+                        contact = contact,
+                        enabled = true,
+                        onMute = { onToggleMute(contact) },
+                        onDelete = { onDelete(contact) },
+                    ) {
+                        IosChatRow(
+                            contact = contact,
+                            expert = expert,
+                            channels = channels,
+                            onClick = { onOpen(contact) },
+                            onToggleMute = { onToggleMute(contact) },
+                            onTogglePin = { onTogglePin(contact) },
+                            onDelete = { onDelete(contact) },
+                        )
+                    }
+                }
+                item(key = "chats-bottom-rule") { Rule(start = IosInset) }
+            }
         }
+        if (help != null) FloatingHelp(help, Modifier.align(Alignment.BottomStart))
     }
 }
 

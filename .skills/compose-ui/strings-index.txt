@@ -1374,6 +1374,7 @@ pangea_canned_messages_placeholder
 pangea_channel
 pangea_channel_details
 pangea_channel_legend
+pangea_channels_help_title
 pangea_chat_icon
 pangea_chat_icon_hint
 pangea_choose_photo
@@ -1423,6 +1424,7 @@ pangea_device_metrics_log
 pangea_device_options
 pangea_device_screen
 pangea_device_section
+pangea_direct_help_title
 pangea_discovery_beacon_channels
 pangea_discovery_beacon_footer
 pangea_discovery_dwell_duration
@@ -1508,11 +1510,14 @@ pangea_group_invites_more_title
 pangea_group_name
 pangea_group_name_rules
 pangea_help_apple_watch
+pangea_help_channel_icons
+pangea_help_channel_index
 pangea_help_connecting_radios
 pangea_help_contacts_profiles
 pangea_help_expert_guides
 pangea_help_expert_section
 pangea_help_faq
+pangea_help_favorites_text
 pangea_help_firmware_updates
 pangea_help_footer
 pangea_help_getting_started
@@ -1520,12 +1525,17 @@ pangea_help_glossary
 pangea_help_guides
 pangea_help_limits
 pangea_help_local_mesh_discovery
+pangea_help_location_channel_text
 pangea_help_logs_storage
+pangea_help_long_press
+pangea_help_long_press_text
 pangea_help_map
 pangea_help_map_standard
 pangea_help_messaging
 pangea_help_mqtt
 pangea_help_nodes
+pangea_help_primary_channel
+pangea_help_primary_channel_text
 pangea_help_privacy_security
 pangea_help_report_problem
 pangea_help_search
@@ -1777,6 +1787,7 @@ pangea_share_group
 pangea_share_group_subtitle
 pangea_share_qr_code
 pangea_share_qr_link
+pangea_show_help
 pangea_show_qr
 pangea_show_signal_details
 pangea_show_signal_details_summary
