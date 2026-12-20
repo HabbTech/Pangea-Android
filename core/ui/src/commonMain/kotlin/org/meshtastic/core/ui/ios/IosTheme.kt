@@ -132,6 +132,18 @@ val IosColors.brandRed: Color
 val IosColors.brandBlue: Color
     get() = Color(0xFF5C6BC0)
 
+/** The iPhone app's `Color.onSurfaceVariant`: previews and times in Expert Mode's message lists. */
+val IosColors.onSurfaceVariant: Color
+    get() = if (isDark) Color(0xFFBDBFCF) else Color(0xFF5C5E78)
+
+/** SwiftUI's `.brightness(amount)`: each of red, green and blue raised by [amount] of full scale. */
+fun Color.brightened(amount: Float): Color = Color(
+    red = (red + amount).coerceIn(0f, 1f),
+    green = (green + amount).coerceIn(0f, 1f),
+    blue = (blue + amount).coerceIn(0f, 1f),
+    alpha = alpha,
+)
+
 /** True with Increase Contrast on (the theme then carries the high-contrast tint). */
 val IosColors.increasedContrast: Boolean
     get() = tint == PangeaEmberHighContrast || tint == PangeaFossilLightHighContrast

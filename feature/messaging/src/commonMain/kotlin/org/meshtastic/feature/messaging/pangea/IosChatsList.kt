@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.model.Contact
@@ -94,6 +95,8 @@ import org.meshtastic.core.ui.ios.IosMenu
 import org.meshtastic.core.ui.ios.IosMenuItem
 import org.meshtastic.core.ui.ios.IosRuleThickness
 import org.meshtastic.core.ui.ios.IosSearchField
+import org.meshtastic.core.ui.ios.brightened
+import org.meshtastic.core.ui.ios.onSurfaceVariant
 import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.ios.secondaryInRow
 import org.meshtastic.feature.messaging.ui.contact.SwipeableContactRow
@@ -156,7 +159,8 @@ internal fun IosChatsScreen(
                     onValueChange = { query = it },
                     placeholder = searchPlaceholder,
                     glass = false,
-                    modifier = Modifier.padding(start = IosInset, end = IosInset, bottom = 16.dp),
+                    // Where iOS puts a list's search field under the large title, and the first rule under it.
+                    modifier = Modifier.padding(start = IosInset, end = IosInset, top = 6.5.dp, bottom = 8.dp),
                 )
             }
         }
@@ -243,6 +247,14 @@ private fun orderChats(contacts: List<Contact>, expert: Boolean, query: String):
 
 private val TitleToFirstRule = 7.5.dp
 
+private val ExpertRowMargin = 22.5.dp
+
+/** From an Expert row's avatar to its words: iOS's stack spacing. */
+private val ExpertAvatarGap = 6.3.dp
+
+/** The `.brightness(0.2)` iOS gives the unread dot and a channel's number circle. */
+private const val IOS_BRIGHTEN = 0.2f
+
 /** iOS's unread count: bold caption on a 22 pt capsule, a circle for one digit. */
 private val UnreadBadgeHeight = 22.dp
 
@@ -290,13 +302,21 @@ private fun IosChatRow(
             val lockChannels = channels?.takeIf { expert && isChannel && !contact.isRetired }
             Row(
                 Modifier.fillMaxWidth()
-                    .padding(start = if (expert) 4.dp else IosInset, end = IosInset, top = 18.dp, bottom = 18.dp),
+                    .padding(
+                        start = if (expert) 4.dp else IosInset,
+                        end = IosInset,
+                        // An Expert row is 91 pt from rule to rule on iOS (a 62 pt minimum plus the list's margins).
+                        top = if (expert) ExpertRowMargin else 18.dp,
+                        bottom = if (expert) ExpertRowMargin else 18.dp,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (expert) {
-                    // Expert Mode marks unread chats with a dot before the avatar, as iOS does.
-                    Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
-                        if (contact.unreadCount > 0) Box(Modifier.size(10.dp).clip(CircleShape).background(c.tint))
+                    // Expert Mode marks unread chats with a dot before the avatar, as iOS does: the tint, brightened.
+                    Box(Modifier.width(32.dp).padding(start = 3.5.dp), contentAlignment = Alignment.Center) {
+                        if (contact.unreadCount > 0) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(c.tint.brightened(IOS_BRIGHTEN)))
+                        }
                     }
                 }
                 if (expert && isChannel && channelIndex != null) {
@@ -304,13 +324,17 @@ private fun IosChatRow(
                 } else {
                     ChatAvatar(contact)
                 }
-                Spacer(Modifier.width(RowTextStart - IosInset - AvatarSize))
+                Spacer(Modifier.width(if (expert) ExpertAvatarGap else RowTextStart - IosInset - AvatarSize))
                 // iOS: `VStack(spacing: 3)`, the name and time over the latest message and the unread count.
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (lockChannels != null && channelIndex != null) {
-                            SecurityIcon(channels, channelIndex)
-                            Spacer(Modifier.width(6.dp))
+                            // The lock is a button (it explains itself when tapped) with a 48 dp touch area; here it
+                            // is given only the room iOS's symbol takes, so the name starts 11 pt after it.
+                            Box(Modifier.size(width = 18.dp, height = 22.dp), contentAlignment = Alignment.Center) {
+                                SecurityIcon(channels, channelIndex)
+                            }
+                            Spacer(Modifier.width(11.dp))
                         }
                         Text(
                             contact.longName,
@@ -322,8 +346,9 @@ private fun IosChatRow(
                         )
                         Text(
                             contact.lastMessageTime?.let { DateFormatter.formatShortDate(it) }.orEmpty(),
-                            style = Ios.type.caption1,
-                            color = c.secondaryInRow,
+                            // Expert Mode's lists are the upstream ones: footnote in the app's on-surface colour.
+                            style = if (expert) Ios.type.footnote else Ios.type.caption1,
+                            color = if (expert) c.onSurfaceVariant else c.secondaryInRow,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -338,8 +363,8 @@ private fun IosChatRow(
 
                                 else -> contact.lastMessageText.orEmpty()
                             },
-                            style = Ios.type.subheadline,
-                            color = c.secondaryInRow,
+                            style = if (expert) Ios.type.footnote else Ios.type.subheadline,
+                            color = if (expert) c.onSurfaceVariant else c.secondaryInRow,
                             maxLines = if (expert) 1 else 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).semantics { isSensitiveData = true },
@@ -444,10 +469,11 @@ internal fun IosChatAvatar(
 @Composable
 private fun ChannelNumberAvatar(index: Int) {
     Box(
-        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tintFill),
+        // iOS: the accent fill with `.brightness(0.2)`, and the number as large as the circle allows.
+        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tintFill.brightened(IOS_BRIGHTEN)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(index.toString(), style = Ios.type.title1, color = Color.White)
+        Text(index.toString(), style = Ios.type.title1.copy(fontSize = 31.sp), color = Color.White)
     }
 }
 
