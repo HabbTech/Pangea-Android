@@ -16,69 +16,128 @@
  */
 package org.meshtastic.feature.intro
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.intro_expert_advanced_user
-import org.meshtastic.core.resources.intro_expert_advanced_user_desc
-import org.meshtastic.core.resources.intro_expert_change_anytime
-import org.meshtastic.core.resources.intro_expert_change_anytime_desc
-import org.meshtastic.core.resources.intro_expert_continue
-import org.meshtastic.core.resources.intro_expert_hidden_options
-import org.meshtastic.core.resources.intro_expert_hidden_options_desc
-import org.meshtastic.core.resources.intro_expert_mode_title
-import org.meshtastic.core.resources.intro_expert_standard_user
-import org.meshtastic.core.resources.intro_expert_standard_user_desc
+import org.meshtastic.core.resources.pangea_setup_mode_change_later
+import org.meshtastic.core.resources.pangea_setup_mode_expert
+import org.meshtastic.core.resources.pangea_setup_mode_expert_desc
+import org.meshtastic.core.resources.pangea_setup_mode_standard
+import org.meshtastic.core.resources.pangea_setup_mode_standard_desc
+import org.meshtastic.core.resources.pangea_setup_mode_title
+import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.theme.AppTheme
 
 /**
- * Informational final step of the intro flow describing Expert Mode: who it is for, what it hides, and where to toggle
- * it later. Deliberately has no inline toggle - advanced users opt in from Settings.
+ * "How will you use Pangea?", the page after Welcome, as on the Pangea iPhone app (`expertModeView`): two choices,
+ * Standard and Expert, each with a line on what it gives. Tapping one sets Expert Mode and moves on, so the page has no
+ * Continue button; the rest of setup is the same for both.
  *
- * @param onContinue Callback invoked when the user finishes the intro flow from this screen.
+ * @param onChoose called with true for Expert and false for Standard.
  */
 @Composable
-internal fun ExpertModeScreen(onContinue: () -> Unit) {
-    val rows =
-        listOf(
-            FeatureUIData(
-                icon = IosIcons.Person,
-                titleRes = Res.string.intro_expert_standard_user,
-                subtitleRes = Res.string.intro_expert_standard_user_desc,
-            ),
-            FeatureUIData(
-                icon = IosIcons.WrenchScrewdriver,
-                titleRes = Res.string.intro_expert_advanced_user,
-                subtitleRes = Res.string.intro_expert_advanced_user_desc,
-            ),
-            FeatureUIData(
-                icon = IosIcons.EyeSlash,
-                titleRes = Res.string.intro_expert_hidden_options,
-                subtitleRes = Res.string.intro_expert_hidden_options_desc,
-            ),
-            FeatureUIData(
-                icon = IosIcons.HandTap,
-                titleRes = Res.string.intro_expert_change_anytime,
-                subtitleRes = Res.string.intro_expert_change_anytime_desc,
-            ),
+internal fun ExpertModeScreen(onChoose: (expert: Boolean) -> Unit) {
+    val c = Ios.colors
+    IosSetupSheet {
+        Text(
+            text = stringResource(Res.string.pangea_setup_mode_title),
+            style = Ios.type.largeTitle,
+            color = c.label,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp),
         )
-
-    IosSetupPage(
-        title = stringResource(Res.string.intro_expert_mode_title),
-        primaryLabel = stringResource(Res.string.intro_expert_continue),
-        onPrimary = onContinue,
-        largeTitle = true,
-    ) {
-        rows.forEach { row -> FeatureRow(feature = row) }
+        Column(
+            modifier = Modifier.widthIn(max = 500.dp).padding(top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ModeChoice(
+                icon = IosIcons.MessageOutline,
+                title = stringResource(Res.string.pangea_setup_mode_standard),
+                subtitle = stringResource(Res.string.pangea_setup_mode_standard_desc),
+                onClick = { onChoose(false) },
+            )
+            ModeChoice(
+                icon = IosIcons.WrenchScrewdriver,
+                title = stringResource(Res.string.pangea_setup_mode_expert),
+                subtitle = stringResource(Res.string.pangea_setup_mode_expert_desc),
+                onClick = { onChoose(true) },
+            )
+            Text(
+                text = stringResource(Res.string.pangea_setup_mode_change_later),
+                style = Ios.type.footnote,
+                color = c.secondaryLabel,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
+
+/** One of the two choices: a card with its symbol in the tint, a headline, a line under it and a chevron. */
+@Composable
+private fun ModeChoice(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    val c = Ios.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier =
+        Modifier.fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(shape)
+            // `secondarySystemGroupedBackground`, which on the sheet's dark background is the raised grey.
+            .background(if (c.isDark) c.fieldFill else c.groupedRow)
+            .border(HAIRLINE, c.separator, shape)
+            .iosPressable(onClick = onClick)
+            .semantics(mergeDescendants = true) { role = Role.Button }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = c.tint, modifier = Modifier.size(28.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = Ios.type.headline, color = c.label)
+            Text(subtitle, style = Ios.type.subheadline, color = c.secondaryLabel)
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(IosIcons.ChevronRight, contentDescription = null, tint = c.tertiaryLabel, modifier = Modifier.size(13.dp))
+    }
+}
+
+private val HAIRLINE = 0.5.dp
 
 @Suppress("PreviewPublic")
 @PreviewLightDark
 @Composable
 fun ExpertModeScreenPreview() {
-    AppTheme { Surface { ExpertModeScreen(onContinue = {}) } }
+    AppTheme { Surface { ExpertModeScreen(onChoose = {}) } }
 }

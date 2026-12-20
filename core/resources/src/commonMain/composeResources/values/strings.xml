@@ -1490,7 +1490,7 @@
     <string name="pangea_everyone_nearby">Everyone Nearby</string>
     <string name="pangea_exchange_positions">Exchange Positions</string>
     <string name="pangea_exchange_user_info">Exchange User Info</string>
-    <string name="pangea_expert_mode_footer">Looking for the node list, mesh map, or radio settings? Turn on Expert Mode to see them.</string>
+    <string name="pangea_expert_mode_footer">Looking for the node list, mesh map, or radio settings? Turn on Expert Mode to unlock every advanced feature.</string>
     <string name="pangea_export_configuration">Export Configuration</string>
     <string name="pangea_favorites">Favorites</string>
     <string name="pangea_file_row">%1$s - %2$s - %3$s</string>
@@ -1609,6 +1609,8 @@
     <string name="pangea_map_overlays">Map Overlays</string>
     <string name="pangea_map_report">Map Report</string>
     <string name="pangea_map_style">Map Style</string>
+    <string name="pangea_map_style_standard">Standard</string>
+    <string name="pangea_map_whos_here">Who's Here (%1$d)</string>
     <string name="pangea_match_device">Match Device</string>
     <string name="pangea_message_someone">Message Someone</string>
     <string name="pangea_message_someone_title">Message someone</string>
@@ -1651,7 +1653,7 @@
     <string name="pangea_optional_gpio">Optional GPIO</string>
     <string name="pangea_pair_code_failed">Pairing didn't finish</string>
     <string name="pangea_pair_code_failed_body">Check the pairing code. It is the number on your radio's screen, or 123456 if your radio has no screen.</string>
-    <string name="pangea_pair_code_hint">The first time, your phone may ask for a pairing code: enter the number shown on your radio's screen, or 123456 if it doesn't have one. After that it won't ask again.</string>
+    <string name="pangea_pair_code_hint">The first time, your phone may ask for a pairing code: enter the number shown on your radio's screen, or 123456 if it doesn't have one. Your phone remembers it, so reconnecting won't ask.</string>
     <string name="pangea_pair_connecting">Connecting to your radio…</string>
     <string name="pangea_pair_desc">Turn on your radio and keep it close to your phone.</string>
     <string name="pangea_pair_different_radio">Pair a Different Radio</string>
@@ -1760,6 +1762,12 @@
     <string name="pangea_server_option">Server Option</string>
     <string name="pangea_setting_up">Setting up…</string>
     <string name="pangea_settings_word">settings</string>
+    <string name="pangea_setup_mode_change_later">You can change this anytime in Settings → App Settings.</string>
+    <string name="pangea_setup_mode_expert">Expert</string>
+    <string name="pangea_setup_mode_expert_desc">Everything in Standard, plus the node list, connection details and every radio and module setting.</string>
+    <string name="pangea_setup_mode_standard">Standard</string>
+    <string name="pangea_setup_mode_standard_desc">Chat, share your location and stay in touch. We set up your radio for you, with no technical settings.</string>
+    <string name="pangea_setup_mode_title">How will you use Pangea?</string>
     <string name="pangea_setup_name_desc">This is the name your friends see when you message them.</string>
     <string name="pangea_setup_name_title">What should people call you?</string>
     <string name="pangea_setup_profile">Set Up Your Profile</string>

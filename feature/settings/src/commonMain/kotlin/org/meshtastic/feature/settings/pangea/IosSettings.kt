@@ -48,19 +48,13 @@ import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.repository.PowerModeManager
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.about_pangea
-import org.meshtastic.core.resources.ambient_lighting
 import org.meshtastic.core.resources.bottom_nav_settings
-import org.meshtastic.core.resources.display
 import org.meshtastic.core.resources.expert_mode
 import org.meshtastic.core.resources.expert_mode_summary
-import org.meshtastic.core.resources.modules
 import org.meshtastic.core.resources.pangea_app_settings
 import org.meshtastic.core.resources.pangea_appearance
 import org.meshtastic.core.resources.pangea_appearance_footer
 import org.meshtastic.core.resources.pangea_battery
-import org.meshtastic.core.resources.pangea_configure
-import org.meshtastic.core.resources.pangea_connected_node
-import org.meshtastic.core.resources.pangea_device_section
 import org.meshtastic.core.resources.pangea_expert_mode_footer
 import org.meshtastic.core.resources.pangea_firmware_updates
 import org.meshtastic.core.resources.pangea_forget_radio
@@ -84,7 +78,6 @@ import org.meshtastic.core.resources.pangea_you_footer
 import org.meshtastic.core.resources.power_mode
 import org.meshtastic.core.resources.theme_dark
 import org.meshtastic.core.resources.theme_light
-import org.meshtastic.core.resources.user
 import org.meshtastic.core.ui.component.AvatarPalette
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.component.PangeaAvatar
@@ -111,14 +104,14 @@ import org.meshtastic.feature.settings.component.ThemeOption
 
 /**
  * Settings in standard mode, drawn like the Pangea iPhone app: **You** (your profile), **My Radio**, About Pangea, App
- * Settings and Firmware Updates, **Configure** (the connected radio's User and Display screens, and Ambient Lighting
- * when it has LEDs), and the **Expert Mode** switch at the bottom.
+ * Settings, Routes and Firmware Updates, and the **Expert Mode** switch at the bottom.
+ *
+ * The radio's own settings (User, Display, Ambient Lighting) are not here: the iPhone app moved them to Expert Mode in
+ * its commit `6fdf8738`. The radio names itself from your profile, and its defaults suit set-and-forget use.
  */
 @Suppress("LongMethod")
 @Composable
 fun IosSettingsScreen(
-    connectedNodeName: String?,
-    showAmbientLighting: Boolean,
     expertModeEnabled: Boolean,
     onExpertModeChange: (Boolean) -> Unit,
     onNavigate: (Route) -> Unit,
@@ -234,37 +227,6 @@ fun IosSettingsScreen(
                     accessory = IosAccessory.Chevron,
                     onClick = { onNavigate(FirmwareRoute.FirmwareGraph) },
                 )
-            }
-        }
-        if (connectedNodeName != null) {
-            item(key = "configure") {
-                IosSection(header = stringResource(Res.string.pangea_configure)) {
-                    IosRow(title = stringResource(Res.string.pangea_connected_node, connectedNodeName))
-                }
-                IosSection(header = stringResource(Res.string.pangea_device_section)) {
-                    IosRow(
-                        title = stringResource(Res.string.user),
-                        icon = IosIcons.PersonSquareFill,
-                        accessory = IosAccessory.Chevron,
-                        onClick = { onNavigate(SettingsRoute.User) },
-                    )
-                    IosRow(
-                        title = stringResource(Res.string.display),
-                        icon = IosIcons.DisplayMonitor,
-                        accessory = IosAccessory.Chevron,
-                        onClick = { onNavigate(SettingsRoute.Display) },
-                    )
-                }
-                if (showAmbientLighting) {
-                    IosSection(header = stringResource(Res.string.modules)) {
-                        IosRow(
-                            title = stringResource(Res.string.ambient_lighting),
-                            icon = IosIcons.Rays,
-                            accessory = IosAccessory.Chevron,
-                            onClick = { onNavigate(SettingsRoute.AmbientLighting) },
-                        )
-                    }
-                }
             }
         }
         item(key = "expert") {

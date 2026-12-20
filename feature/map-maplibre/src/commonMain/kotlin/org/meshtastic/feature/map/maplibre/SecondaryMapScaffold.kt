@@ -40,8 +40,7 @@ import org.meshtastic.feature.map.component.MapEngineUnavailable
 import org.meshtastic.feature.map.maplibre.component.BasemapSelection
 import org.meshtastic.feature.map.maplibre.component.MapZoom
 import org.meshtastic.feature.map.maplibre.component.SecondaryMapControls
-import org.meshtastic.feature.map.maplibre.layers.RasterBasemapLayer
-import org.meshtastic.feature.map.maplibre.style.Basemap
+import org.meshtastic.feature.map.maplibre.layers.BasemapContentLayers
 import org.meshtastic.feature.map.maplibre.style.toBaseStyle
 import org.meshtastic.feature.map.maplibre.style.zoomRange
 import org.maplibre.compose.overlay.MapOverlay as MaplibreOverlay
@@ -72,7 +71,7 @@ internal fun rememberSecondaryMapState(
     content: @Composable () -> Unit,
 ): MapState =
     rememberMapState(baseStyle = basemaps.current.toBaseStyle(), initialCameraPosition = initialCameraPosition) {
-        (basemaps.current as? Basemap.Raster)?.let { RasterBasemapLayer(it) }
+        BasemapContentLayers(basemaps.current)
         content()
     }
 

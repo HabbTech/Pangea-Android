@@ -1573,6 +1573,8 @@ pangea_map_options
 pangea_map_overlays
 pangea_map_report
 pangea_map_style
+pangea_map_style_standard
+pangea_map_whos_here
 pangea_match_device
 pangea_message_someone
 pangea_message_someone_title
@@ -1724,6 +1726,12 @@ pangea_server
 pangea_server_option
 pangea_setting_up
 pangea_settings_word
+pangea_setup_mode_change_later
+pangea_setup_mode_expert
+pangea_setup_mode_expert_desc
+pangea_setup_mode_standard
+pangea_setup_mode_standard_desc
+pangea_setup_mode_title
 pangea_setup_name_desc
 pangea_setup_name_title
 pangea_setup_profile

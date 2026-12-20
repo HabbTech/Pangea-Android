@@ -68,12 +68,12 @@ import org.meshtastic.feature.map.component.MapEngineUnavailable
 import org.meshtastic.feature.map.maplibre.component.MeshMapOrnaments
 import org.meshtastic.feature.map.maplibre.geojson.ClusterMember
 import org.meshtastic.feature.map.maplibre.geojson.rememberFeatureSource
+import org.meshtastic.feature.map.maplibre.layers.BasemapContentLayers
 import org.meshtastic.feature.map.maplibre.layers.CustomLayer
 import org.meshtastic.feature.map.maplibre.layers.CustomLayers
 import org.meshtastic.feature.map.maplibre.layers.MapOverlayLayers
 import org.meshtastic.feature.map.maplibre.layers.MapRoute
 import org.meshtastic.feature.map.maplibre.layers.NodeLayers
-import org.meshtastic.feature.map.maplibre.layers.RasterBasemapLayer
 import org.meshtastic.feature.map.maplibre.layers.RouteLayers
 import org.meshtastic.feature.map.maplibre.layers.TerrainLayers
 import org.meshtastic.feature.map.maplibre.layers.WaypointLayers
@@ -130,10 +130,13 @@ fun rememberMeshMapState(
      * user's own view is not yanked away from them.
      */
     frameOnNodes: Boolean = true,
+    /** Pangea standard mode's plain map: every radio and no waypoints, whatever the stored filters say. */
+    standardMode: Boolean = false,
 ): MapState {
     val nodes by viewModel.nodesWithPosition.collectAsStateWithLifecycle()
     val waypoints by viewModel.waypoints.collectAsStateWithLifecycle()
-    val filterState by viewModel.mapFilterStateFlow.collectAsStateWithLifecycle()
+    val storedFilters by viewModel.mapFilterStateFlow.collectAsStateWithLifecycle()
+    val filterState = if (standardMode) storedFilters.forStandardMode() else storedFilters
     val myNodeInfo by viewModel.myNodeInfo.collectAsStateWithLifecycle()
     val displayUnits by viewModel.displayUnits.collectAsStateWithLifecycle()
     val savedRoutes by viewModel.mapRoutes.collectAsStateWithLifecycle()
@@ -155,9 +158,7 @@ fun rememberMeshMapState(
             // recomposition to, and these reads are the whole reason this block runs per frame.
             val viewportBounds = LocalViewport.current?.visibleBounds?.toBoundingBox()
 
-            if (basemap is Basemap.Raster) {
-                RasterBasemapLayer(basemap)
-            }
+            BasemapContentLayers(basemap)
             MapOverlayLayers(overlays, layerOpacity)
             TerrainLayers(
                 viewportBounds = viewportBounds,

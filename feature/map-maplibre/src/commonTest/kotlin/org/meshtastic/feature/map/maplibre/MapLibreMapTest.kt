@@ -88,6 +88,52 @@ class BasemapRegistryTest {
             assertTrue(style.json.contains("glyphs"), "${basemap.id} draws over a style with no glyph source")
         }
     }
+
+    // Pangea standard mode: the iPhone app's three map styles.
+
+    @Test
+    fun `standard mode offers Standard then Hybrid then Satellite`() {
+        assertEquals(listOf(Basemaps.default, Basemaps.Hybrid, Basemaps.Satellite), Basemaps.standardModeChoices)
+    }
+
+    @Test
+    fun `standard mode draws a style only Expert Mode offers as Standard`() {
+        assertEquals(Basemaps.Hybrid, Basemaps.forStandardMode(Basemaps.Hybrid))
+        assertEquals(Basemaps.Satellite, Basemaps.forStandardMode(Basemaps.Satellite))
+        assertEquals(Basemaps.default, Basemaps.forStandardMode(Basemaps.default))
+        Basemaps.all
+            .filterNot { it in Basemaps.standardModeChoices }
+            .forEach { expertOnly ->
+                assertEquals(
+                    Basemaps.default,
+                    Basemaps.forStandardMode(expertOnly),
+                    "${expertOnly.id} has no entry there",
+                )
+            }
+    }
+
+    @Test
+    fun `Hybrid is the satellite imagery under the standard style's labels`() {
+        assertEquals(Basemaps.Liberty.styleUri, Basemaps.Hybrid.styleUri)
+        assertEquals(Basemaps.Satellite.spec, Basemaps.Hybrid.imagery?.spec)
+        assertEquals("boundary_3", Basemaps.Hybrid.imagery?.belowLayer)
+        assertEquals(null, Basemaps.Liberty.imagery, "the standard style itself draws no imagery")
+    }
+
+    @Test
+    fun `photographs are marked so they can be drawn sharp`() {
+        assertTrue(Basemaps.Satellite.photographic)
+        val lettered = Basemaps.all.filterIsInstance<Basemap.Raster>().filter { it.id in setOf("osm", "opentopo") }
+        assertEquals(2, lettered.size)
+        lettered.forEach { assertTrue(!it.photographic, "${it.id} has names on its tiles and must keep their size") }
+    }
+
+    @Test
+    fun `adding Hybrid moved no stored style index`() {
+        // The chosen style is stored as an index into this list, so a new entry may only go on the end.
+        assertEquals(Basemaps.Hybrid, Basemaps.all.last())
+        assertEquals(listOf("liberty", "positron", "dark"), Basemaps.all.take(3).map { it.id })
+    }
 }
 
 class PrecisionCircleTest {

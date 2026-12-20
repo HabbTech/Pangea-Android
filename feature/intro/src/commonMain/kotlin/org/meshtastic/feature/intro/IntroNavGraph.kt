@@ -65,6 +65,17 @@ internal fun EntryProviderScope<NavKey>.introGraph(
 
     entry<Welcome> { WelcomeScreen(onGetStarted = { navigateToNext(Welcome) }) }
 
+    entry<ExpertMode> {
+        WithBack(backStack) {
+            ExpertModeScreen(
+                onChoose = { expert ->
+                    viewModel.chooseExpertMode(expert)
+                    navigateToNext(ExpertMode)
+                },
+            )
+        }
+    }
+
     entry<Notifications> {
         WithBack(backStack) {
             val notification = LocalIntroPermissions.current.notification
@@ -120,8 +131,6 @@ internal fun EntryProviderScope<NavKey>.introGraph(
             )
         }
     }
-
-    entry<ExpertMode> { WithBack(backStack) { ExpertModeScreen(onContinue = { navigateToNext(ExpertMode) }) } }
 
     // As on iOS, the last three pages have no back button: pairing and naming the radio aren't undone by going back.
     entry<PairRadio> {

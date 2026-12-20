@@ -36,13 +36,16 @@ class RadioAutoConfigTest {
     }
 
     @Test
-    fun pairingCodeIsTurnedOffOnceSettingsAreKnown() {
+    fun onlyAFixedPairingCodeIsTurnedOff() {
         val random = Config.BluetoothConfig.PairingMode.RANDOM_PIN
         val fixed = Config.BluetoothConfig.PairingMode.FIXED_PIN
         val none = Config.BluetoothConfig.PairingMode.NO_PIN
-        assertTrue(RadioAutoConfig.needsCodeTurnedOff(random, expertMode = false))
+        // A radio without a screen, on any fixed code: it can't show it, so it's turned off.
         assertTrue(RadioAutoConfig.needsCodeTurnedOff(fixed, expertMode = false))
+        // A radio with a screen shows its own code, which keeps it.
+        assertFalse(RadioAutoConfig.needsCodeTurnedOff(random, expertMode = false))
         assertFalse(RadioAutoConfig.needsCodeTurnedOff(none, expertMode = false))
+        // Settings not downloaded yet, or chosen by hand in Expert Mode: left alone.
         assertFalse(RadioAutoConfig.needsCodeTurnedOff(null, expertMode = false))
         assertFalse(RadioAutoConfig.needsCodeTurnedOff(fixed, expertMode = true))
     }

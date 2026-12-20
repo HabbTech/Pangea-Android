@@ -255,6 +255,28 @@ open class BaseMapViewModel(
                     excludeMqtt ||
                     !includeUnknown ||
                     lastHeardFilter != LastHeardFilter.Any
+
+        /**
+         * What standard mode's plain map draws, whatever Expert Mode's filters are set to: every radio, with its
+         * accuracy circle, and no waypoints. Standard mode has no filter button, so it must not hide a radio for a
+         * reason the user can neither see nor change; and waypoints, with the form that edits or deletes them for
+         * everyone, are Expert Mode's (the iPhone app's `isFiltering` and `showsWaypoints`). Ignored radios stay
+         * hidden: that is a choice made about a person, not a map filter.
+         */
+        fun forStandardMode(): MapFilterState = copy(
+            onlyFavorites = false,
+            showWaypoints = false,
+            showPrecisionCircle = true,
+            lastHeardFilter = LastHeardFilter.Any,
+            excludedRoles = emptySet(),
+            onlyOnline = false,
+            onlyDirect = false,
+            onlySigned = false,
+            onlyEncrypted = false,
+            excludeMqtt = false,
+            showIgnored = false,
+            includeUnknown = true,
+        )
     }
 
     // One flow, one map: the store hands every filter back as a single value, so there is nothing to recombine.

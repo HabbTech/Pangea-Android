@@ -19,6 +19,7 @@ package org.meshtastic.feature.map.maplibre.layers
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.HillshadeLayer
 import org.maplibre.compose.layers.RasterLayer
 import org.maplibre.compose.sources.RasterDemEncoding
@@ -42,9 +43,54 @@ internal fun RasterTileSpec.toTileSetOptions(): TileSetOptions =
  */
 @Composable
 internal fun RasterBasemapLayer(basemap: Basemap.Raster) {
-    val source = rememberRasterTileSource(tiles = basemap.spec.tiles, options = basemap.spec.toTileSetOptions())
+    val source =
+        if (basemap.photographic) {
+            rememberRasterTileSource(
+                tiles = basemap.spec.tiles,
+                options = basemap.spec.toTileSetOptions(),
+                tileSize = basemap.spec.photographTileSize(),
+            )
+        } else {
+            rememberRasterTileSource(tiles = basemap.spec.tiles, options = basemap.spec.toTileSetOptions())
+        }
     RasterLayer(id = "basemap-${basemap.id}", source = source)
 }
+
+/**
+ * A hybrid basemap's photographs, slipped into its vector style under the borders and labels.
+ *
+ * Anchored by layer id, so the style's own text draws over the imagery as sharp vector lettering. Raster tiles with the
+ * names baked in were tried first and came out blurred and three times too large on a phone screen.
+ */
+@Composable
+internal fun HybridImageryLayer(basemap: Basemap.Vector) {
+    val imagery = basemap.imagery ?: return
+    val source =
+        rememberRasterTileSource(
+            tiles = imagery.spec.tiles,
+            options = imagery.spec.toTileSetOptions(),
+            tileSize = imagery.spec.photographTileSize(),
+        )
+    Anchor.Below(imagery.belowLayer) { RasterLayer(id = "basemap-${basemap.id}-imagery", source = source) }
+}
+
+/** Whatever a basemap draws as layers of its own: a raster's tiles, or a hybrid's photographs. */
+@Composable
+internal fun BasemapContentLayers(basemap: Basemap) {
+    when (basemap) {
+        is Basemap.Raster -> RasterBasemapLayer(basemap)
+        is Basemap.Vector -> HybridImageryLayer(basemap)
+    }
+}
+
+/**
+ * The size a photographic tile is drawn at, in style pixels: half its own size.
+ *
+ * The renderer's default stretches a 256-pixel tile over 512, which on a phone is six device pixels for every one in
+ * the photograph. Lettered tiles need that size to stay readable; photographs have no lettering, so they are drawn four
+ * to a default tile and come out sharp.
+ */
+private fun RasterTileSpec.photographTileSize(): Int = tileSize / 2
 
 /**
  * Renders the toggled overlays, in registry order, above the basemap and below the mesh data.

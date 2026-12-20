@@ -16,28 +16,64 @@
  */
 package org.meshtastic.feature.intro
 
+import androidx.navigation3.runtime.NavKey
+import org.meshtastic.core.testing.FakeUiPrefs
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Bootstrap tests for IntroViewModel.
- *
- * Tests the intro navigation flow logic.
+ * The order of the setup pages, which follows the Pangea iPhone app (`DeviceOnboarding.nextStep` and its
+ * `OnboardingNavigationTests`): Standard or Expert straight after Welcome, then the permission pages, then pairing.
  */
 class IntroViewModelTest {
 
+    private lateinit var uiPrefs: FakeUiPrefs
     private lateinit var viewModel: IntroViewModel
 
     @BeforeTest
     fun setUp() {
-        viewModel = IntroViewModel()
+        uiPrefs = FakeUiPrefs()
+        viewModel = IntroViewModel(uiPrefs)
+    }
+
+    /** The pages setup visits from Welcome to the end. */
+    private fun walk(granted: Boolean, canPairRadio: Boolean = false): List<NavKey> {
+        val seen = mutableListOf<NavKey>()
+        var key: NavKey? = Welcome
+        while (key != null) {
+            seen += key
+            key = viewModel.getNextKey(key, allPermissionsGranted = granted, canPairRadio = canPairRadio)
+        }
+        return seen
     }
 
     @Test
-    fun testWelcomeNavigatesNextToNotifications() {
-        assertEquals(Notifications, viewModel.getNextKey(Welcome, allPermissionsGranted = false))
+    fun testWelcomeAsksStandardOrExpertFirst() {
+        // iOS: welcomeAsksStandardOrExpertFirst, whatever the notification permission's state.
+        for (granted in listOf(true, false)) {
+            assertEquals(ExpertMode, viewModel.getNextKey(Welcome, allPermissionsGranted = granted))
+        }
+    }
+
+    @Test
+    fun testTheModeChoiceLeadsToNotifications() {
+        assertEquals(Notifications, viewModel.getNextKey(ExpertMode, allPermissionsGranted = false))
+    }
+
+    @Test
+    fun testChoosingExpertTurnsExpertModeOn() {
+        viewModel.chooseExpertMode(true)
+        assertEquals(true, uiPrefs.expertModeEnabled.value)
+    }
+
+    @Test
+    fun testChoosingStandardTurnsExpertModeOff() {
+        // Someone who went back and changed their mind, or who is running setup again.
+        uiPrefs.setExpertModeEnabled(true)
+        viewModel.chooseExpertMode(false)
+        assertEquals(false, uiPrefs.expertModeEnabled.value)
     }
 
     @Test
@@ -69,44 +105,70 @@ class IntroViewModelTest {
     @Test
     fun testLocationSkipsBluetoothWhenItAlreadyAskedForIt() {
         val next = viewModel.getNextKey(Location, allPermissionsGranted = false, bluetoothRequiresLocation = true)
-        assertEquals(ExpertMode, next)
+        assertEquals(AllSet, next)
+        val pairing =
+            viewModel.getNextKey(
+                Location,
+                allPermissionsGranted = false,
+                bluetoothRequiresLocation = true,
+                canPairRadio = true,
+            )
+        assertEquals(PairRadio, pairing)
     }
 
     @Test
     fun testLocationSkipsBluetoothOnHardwareWithoutIt() {
         val next = viewModel.getNextKey(Location, allPermissionsGranted = false, bluetoothSupported = false)
-        assertEquals(ExpertMode, next)
+        assertEquals(AllSet, next)
     }
 
     @Test
-    fun testBluetoothNavigatesToExpertMode() {
-        assertEquals(ExpertMode, viewModel.getNextKey(Bluetooth, allPermissionsGranted = false))
-    }
-
-    @Test
-    fun testExpertModeLeadsToAllSet() {
-        assertEquals(AllSet, viewModel.getNextKey(ExpertMode, allPermissionsGranted = true))
+    fun testBluetoothIsTheLastPermissionPage() {
+        assertEquals(AllSet, viewModel.getNextKey(Bluetooth, allPermissionsGranted = false))
+        assertEquals(PairRadio, viewModel.getNextKey(Bluetooth, allPermissionsGranted = false, canPairRadio = true))
         assertNull(viewModel.getNextKey(AllSet, allPermissionsGranted = true), "All Set is the final step")
     }
 
     @Test
-    fun testNoPathBypassesExpertMode() {
-        // Exhaustive: from every non-terminal step, walking the flow with either permission outcome ends at ExpertMode.
+    fun testNoPathBypassesTheModeChoice() {
+        // It is the second page on every path, so skipping a permission later can't skip it.
         for (granted in listOf(true, false)) {
-            var key: androidx.navigation3.runtime.NavKey? = Welcome
-            val seen = mutableListOf<androidx.navigation3.runtime.NavKey>()
-            while (key != null) {
-                seen += key
-                key = viewModel.getNextKey(key, allPermissionsGranted = granted)
+            for (pairing in listOf(true, false)) {
+                val seen = walk(granted, canPairRadio = pairing)
+                assertEquals(
+                    ExpertMode,
+                    seen[1],
+                    "the mode choice follows Welcome (granted=$granted, pairing=$pairing)",
+                )
+                assertEquals(AllSet, seen.last(), "setup ends on All Set (granted=$granted, pairing=$pairing)")
             }
-            assertEquals(AllSet, seen.last(), "Flow with permissionsGranted=$granted must end on All Set")
-            assertEquals(ExpertMode, seen[seen.size - 2], "Expert Mode must come just before All Set")
         }
     }
 
     @Test
+    fun testTheWholeFlowInOrder() {
+        assertEquals(
+            listOf(
+                Welcome,
+                ExpertMode,
+                Notifications,
+                CriticalAlerts,
+                Location,
+                Bluetooth,
+                PairRadio,
+                SetupProfile,
+                AllSet,
+            ),
+            walk(granted = true, canPairRadio = true),
+        )
+        assertEquals(
+            listOf(Welcome, ExpertMode, Notifications, Location, Bluetooth, AllSet),
+            walk(granted = false, canPairRadio = false),
+        )
+    }
+
+    @Test
     fun testWithPairingSetupPairsThenAsksForTheName() {
-        assertEquals(PairRadio, viewModel.getNextKey(ExpertMode, allPermissionsGranted = true, canPairRadio = true))
         assertEquals(SetupProfile, viewModel.getNextKey(PairRadio, allPermissionsGranted = true, canPairRadio = true))
         assertEquals(AllSet, viewModel.getNextKey(SetupProfile, allPermissionsGranted = true, canPairRadio = true))
     }

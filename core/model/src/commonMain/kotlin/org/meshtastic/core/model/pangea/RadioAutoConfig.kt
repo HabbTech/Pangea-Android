@@ -182,12 +182,17 @@ object RadioAutoConfig {
     fun clampedLongName(name: String): String = name.cleanedName(MAX_LONG_NAME_BYTES)
 
     /**
-     * Whether a radio paired with these Bluetooth settings should be switched to pairing without a code. Only once its
-     * settings are known; Expert Mode leaves the pairing mode to the user.
+     * Whether a radio paired with these Bluetooth settings should be switched to pairing without a code.
+     *
+     * Firmware gives a radio with a screen a random code shown on it, and one without a screen a fixed code, so a
+     * radio's own mode tells which it is without a list of models. A fixed code is turned off whatever it is: the radio
+     * can't show it, and one that has been changed and forgotten would lock its owner out. A shown code stays (the
+     * iPhone app's rule since its commit `fcaeadb6`; before, every code was turned off). Only once the radio's settings
+     * are known, so nothing is guessed; Expert Mode leaves the pairing mode to the user.
      */
     fun needsCodeTurnedOff(mode: Config.BluetoothConfig.PairingMode?, expertMode: Boolean): Boolean {
         if (mode == null || expertMode) return false
-        return mode != Config.BluetoothConfig.PairingMode.NO_PIN
+        return mode == Config.BluetoothConfig.PairingMode.FIXED_PIN
     }
 
     fun mayTryTurningOffCode(attempts: Int): Boolean = attempts < MAX_PAIRING_CODE_ATTEMPTS

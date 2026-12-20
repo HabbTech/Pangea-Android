@@ -19,18 +19,24 @@ package org.meshtastic.feature.intro
 import androidx.lifecycle.ViewModel
 import androidx.navigation3.runtime.NavKey
 import org.koin.core.annotation.KoinViewModel
+import org.meshtastic.core.repository.UiPrefs
 
 /** ViewModel for the app introduction flow. */
 @KoinViewModel
-class IntroViewModel : ViewModel() {
+class IntroViewModel(private val uiPrefs: UiPrefs) : ViewModel() {
+
+    /** Standard or Expert, picked on the page after Welcome. Either can be changed later in App Settings. */
+    fun chooseExpertMode(expert: Boolean) {
+        uiPrefs.setExpertModeEnabled(expert)
+    }
 
     /**
-     * The next setup page, in the iPhone app's order: Welcome -> Notifications -> Location -> Bluetooth -> Expert Mode
-     * -> Pair Your Radio -> Your Name -> All Set. Android adds Critical Alerts after Notifications when notifications
-     * are allowed (it has to open the alert channel's settings, which iOS asks for with the permission).
+     * The next setup page, in the iPhone app's order: Welcome -> Standard or Expert -> Notifications -> Location ->
+     * Bluetooth -> Pair Your Radio -> Your Name -> All Set. Android adds Critical Alerts after Notifications when
+     * notifications are allowed (it has to open the alert channel's settings, which iOS asks for with the permission).
      *
-     * Every path passes through [ExpertMode], so no shortcut skips it; see porting/notes/onboarding-routing.md in the
-     * project folder for the rationale.
+     * [ExpertMode] comes straight after Welcome (the iPhone app moved it there in its commit `d1a21973`), so no later
+     * shortcut can skip it; porting/notes/onboarding-routing.md in the project folder has why that matters.
      *
      * @param bluetoothRequiresLocation true below Android 12, where Bluetooth scanning is gated by ACCESS_FINE_LOCATION
      *   rather than the "Nearby devices" permissions. The Location page has just asked for it, so a Bluetooth page
@@ -48,15 +54,28 @@ class IntroViewModel : ViewModel() {
         bluetoothSupported: Boolean = true,
         canPairRadio: Boolean = false,
     ): NavKey? = when (currentKey) {
-        is Welcome -> Notifications
+        is Welcome -> ExpertMode
+
+        is ExpertMode -> Notifications
+
         is Notifications -> if (allPermissionsGranted) CriticalAlerts else Location
+
         is CriticalAlerts -> Location
-        is Location -> if (bluetoothSupported && !bluetoothRequiresLocation) Bluetooth else ExpertMode
-        is Bluetooth -> ExpertMode
-        is ExpertMode -> if (canPairRadio) PairRadio else AllSet
+
+        is Location ->
+            if (bluetoothSupported && !bluetoothRequiresLocation) Bluetooth else afterPermissions(canPairRadio)
+
+        is Bluetooth -> afterPermissions(canPairRadio)
+
         is PairRadio -> SetupProfile
+
         is SetupProfile -> AllSet
+
         is AllSet -> null
+
         else -> null
     }
+
+    /** Where setup goes once the permission pages are done. */
+    private fun afterPermissions(canPairRadio: Boolean): NavKey = if (canPairRadio) PairRadio else AllSet
 }

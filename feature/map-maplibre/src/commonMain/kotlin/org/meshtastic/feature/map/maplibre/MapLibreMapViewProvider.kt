@@ -52,6 +52,7 @@ import org.maplibre.compose.map.MapState
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.pangea_map_3d
 import org.meshtastic.core.resources.toggle_my_position
+import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosGlassMapButton
 import org.meshtastic.core.ui.ios.IosGlassMapTextButton
 import org.meshtastic.core.ui.ios.IosIcons
@@ -74,16 +75,19 @@ import org.meshtastic.feature.map.maplibre.component.BasemapSelection
 import org.meshtastic.feature.map.maplibre.component.BoxAuthoringBar
 import org.meshtastic.feature.map.maplibre.component.CustomTileSourcesMenuItem
 import org.meshtastic.feature.map.maplibre.component.MapOptionsButton
+import org.meshtastic.feature.map.maplibre.component.MapStyleButton
 import org.meshtastic.feature.map.maplibre.component.MapZoom
 import org.meshtastic.feature.map.maplibre.component.OfflineMapTarget
 import org.meshtastic.feature.map.maplibre.component.WaypointDialogs
 import org.meshtastic.feature.map.maplibre.component.WaypointEditing
+import org.meshtastic.feature.map.maplibre.component.WhosHereSlot
 import org.meshtastic.feature.map.maplibre.component.customRasterBasemaps
 import org.meshtastic.feature.map.maplibre.component.rememberBasemapSelection
 import org.meshtastic.feature.map.maplibre.component.rememberWaypointEditing
 import org.meshtastic.feature.map.maplibre.geojson.ClusterMember
 import org.meshtastic.feature.map.maplibre.layers.CustomLayer
 import org.meshtastic.feature.map.maplibre.style.Basemap
+import org.meshtastic.feature.map.maplibre.style.Basemaps
 import org.meshtastic.feature.map.maplibre.style.MapOverlay
 
 /**
@@ -161,32 +165,44 @@ class MapLibreMapViewProvider(
         val restored = rememberRestoredCamera()
         if (basemaps == null || restored == null) return
 
+        // Standard mode offers three styles, as the iPhone app does, and draws anything else as Standard. Standard
+        // follows the phone's appearance, as `basemaps.current` does for Expert Mode.
+        val plainChoice = Basemaps.forStandardMode(basemaps.selected)
+        val basemap =
+            when {
+                !plain -> basemaps.current
+                plainChoice == Basemaps.default && Ios.colors.isDark -> Basemaps.Dark
+                else -> plainChoice
+            }
+
         val location = rememberLocationControls()
         val waypoints = rememberWaypointEditing()
         val screen = rememberMapScreenState(waypointId = waypointId, sitePlannerNodeNum = sitePlannerNodeNum)
 
         val mapState =
             rememberMapScreenMapState(
-                basemap = basemaps.current,
+                basemap = basemap,
                 restored = restored,
                 screen = screen,
                 waypoints = waypoints,
                 location = location,
                 customLayers = customLayers(),
                 navigateToNodeDetails = navigateToNodeDetails,
+                standardMode = plain,
             )
 
         SaveCameraPosition(mapState)
 
         // Following the user means the screen is the thing being watched — the Google flavor holds it awake for the
         // same reason, and a map that sleeps mid-walk is the one complaint a location-follow feature always draws.
-        KeepScreenOn(location.following)
+        // Expert Mode only: the iPhone app lets the phone lock as usual on standard mode's map.
+        KeepScreenOn(location.following && !plain)
 
         Box(modifier = modifier.fillMaxSize()) {
             MeshMap(
                 mapState = mapState,
                 modifier = Modifier.fillMaxSize(),
-                basemap = basemaps.current,
+                basemap = basemap,
                 onMapLongClick = if (plain) ({}) else waypoints.onLongPress,
                 onMapClick = waypoints.onMapTap,
                 // The plain map runs under the logo and the floating tab bar; the attribution has to stay visible.
@@ -199,15 +215,22 @@ class MapLibreMapViewProvider(
             )
 
             if (plain) {
-                // iOS's standard map keeps MapKit's own pair, locate over 3D, just above the tab bar.
-                MapSideButtons(location, mapState, PLAIN_LOCATE_ABOVE_BAR, PLAIN_TILT_ABOVE_BAR)
+                // iOS's standard map keeps MapKit's own pair, locate over 3D, above its one button: the map style.
+                MapSideButtons(location, mapState, LOCATE_ABOVE_BAR, TILT_ABOVE_BAR)
+                MapStyleButton(
+                    selected = plainChoice,
+                    onSelect = basemaps.onSelect,
+                    modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = LocalIosBottomInset.current + 6.dp),
+                )
             } else {
                 // Under the floating tab bar (Expert Mode) the map is iOS's: no zoom buttons (pinch, or double-tap),
                 // and the locate and 3D buttons stacked at the right, above the row of map controls.
                 if (underTabBar) {
                     MapSideButtons(location, mapState, LOCATE_ABOVE_BAR, TILT_ABOVE_BAR)
                 } else {
-                    MapZoom(mapState = mapState, basemap = basemaps.current)
+                    MapZoom(mapState = mapState, basemap = basemap)
                 }
                 OfflineIndicator(viewModel, topInset)
             }
@@ -226,7 +249,11 @@ class MapLibreMapViewProvider(
                 )
             }
 
-            ClusterMembersSlot(screen.clusterMembers, navigateToNodeDetails) { screen.clusterMembers = emptyList() }
+            if (plain) {
+                WhosHereSlot(screen.clusterMembers, navigateToNodeDetails) { screen.clusterMembers = emptyList() }
+            } else {
+                ClusterMembersSlot(screen.clusterMembers, navigateToNodeDetails) { screen.clusterMembers = emptyList() }
+            }
 
             SitePlannerSlot(
                 open = screen.plannerOpen,
@@ -286,13 +313,11 @@ private fun BoxScope.MapSideButtons(
 }
 
 /**
- * Where iOS stacks its locate and 3D buttons above the tab bar (Expert Mode has a row of map controls under them, the
- * plain map has none), and how far 3D tilts the map.
+ * Where iOS stacks its locate and 3D buttons above the tab bar, over the row of map controls (Expert Mode's four, or
+ * standard mode's style button), and how far 3D tilts the map.
  */
 private val LOCATE_ABOVE_BAR = 126.dp
 private val TILT_ABOVE_BAR = 71.dp
-private val PLAIN_LOCATE_ABOVE_BAR = 64.dp
-private val PLAIN_TILT_ABOVE_BAR = 9.dp
 private const val TILT_3D = 60.0
 
 /** The mesh map's state, wired to everything this screen feeds into it. */
@@ -305,6 +330,7 @@ private fun rememberMapScreenMapState(
     location: LocationControls,
     customLayers: List<CustomLayer>,
     navigateToNodeDetails: (Int) -> Unit,
+    standardMode: Boolean,
 ): MapState {
     val viewModel: SharedMapViewModel = koinViewModel()
     return rememberMeshMapState(
@@ -323,6 +349,7 @@ private fun rememberMapScreenMapState(
         bearingUpdate = location.bearingUpdate,
         // Only when there was nothing stored: a remembered view is the user's own and is not yanked away.
         frameOnNodes = restored.position == null,
+        standardMode = standardMode,
     )
 }
 

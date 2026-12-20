@@ -156,14 +156,6 @@ fun DesktopSettingsScreen(
     // Pangea standard mode: Settings as on the iPhone app. Expert Mode (and remote admin) keeps the full screen.
     if (!expertModeEnabled && state.isLocal) {
         IosSettingsScreen(
-            connectedNodeName = ourNode?.user?.long_name?.takeIf { isConnected },
-            showAmbientLighting =
-            ModuleRoute.filterExcludedFrom(
-                state.metadata,
-                state.radioConfig.device?.role,
-                expertModeEnabled = false,
-            )
-                .contains(ModuleRoute.AMBIENT_LIGHTING),
             expertModeEnabled = expertModeEnabled,
             onExpertModeChange = settingsViewModel::setExpertModeEnabled,
             onNavigate = onNavigate,
