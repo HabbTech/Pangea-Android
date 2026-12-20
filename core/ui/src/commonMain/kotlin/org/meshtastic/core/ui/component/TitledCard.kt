@@ -49,7 +49,8 @@ fun TitledCard(
         title?.let {
             Text(
                 text = it,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp).fillMaxWidth(),
+                // The card starts 11 pt under its title's line on iOS.
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.5.dp).fillMaxWidth(),
                 style = Ios.type.headline,
                 color = Ios.colors.secondaryLabel,
             )

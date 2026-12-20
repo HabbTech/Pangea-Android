@@ -44,8 +44,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.iosLastLine
 import org.meshtastic.core.ui.ios.iosPressable
 
 /**
@@ -86,11 +89,13 @@ fun PreferenceRow(
             trailing()
         }
         if (!summary.isNullOrEmpty()) {
+            // iOS's forms set this in plain grey, and never leave a short last word on a line of its own. Readers and
+            // tests still get the words as written.
             Text(
-                text = summary,
+                text = summary.iosLastLine(),
                 style = Ios.type.callout,
-                color = c.secondaryLabel,
-                modifier = Modifier.padding(top = 4.dp),
+                color = c.systemGray,
+                modifier = Modifier.padding(top = 4.dp).semantics { text = AnnotatedString(summary) },
             )
         }
         // A symbol belongs to this row only, not to anything drawn inside it.
