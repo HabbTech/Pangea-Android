@@ -156,6 +156,31 @@ object IosIcons {
         }
     }
 
+    /** `person.3.fill`: New Group. One figure in front and one each side, a little smaller. */
+    val PersonThreeFill: ImageVector by lazy {
+        icon("ios.personThreeFill") {
+            filled {
+                circle(12f, 8.2f, 3.1f)
+                moveTo(6.4f, 19.2f)
+                curveTo(6.4f, 15.4f, 8.8f, 13.2f, 12f, 13.2f)
+                curveTo(15.2f, 13.2f, 17.6f, 15.4f, 17.6f, 19.2f)
+                close()
+                circle(4.6f, 9.6f, 2.3f)
+                moveTo(0.6f, 19.2f)
+                curveTo(0.6f, 16.2f, 2.3f, 14.4f, 4.7f, 14.4f)
+                curveTo(5.6f, 14.4f, 6.3f, 14.7f, 6.9f, 15.1f)
+                curveTo(5.6f, 16.1f, 5f, 17.5f, 5f, 19.2f)
+                close()
+                circle(19.4f, 9.6f, 2.3f)
+                moveTo(23.4f, 19.2f)
+                curveTo(23.4f, 16.2f, 21.7f, 14.4f, 19.3f, 14.4f)
+                curveTo(18.4f, 14.4f, 17.7f, 14.7f, 17.1f, 15.1f)
+                curveTo(18.4f, 16.1f, 19f, 17.5f, 19f, 19.2f)
+                close()
+            }
+        }
+    }
+
     /** `ellipsis`: a top bar's More menu. */
     val Ellipsis: ImageVector by lazy {
         icon("ios.ellipsis") {

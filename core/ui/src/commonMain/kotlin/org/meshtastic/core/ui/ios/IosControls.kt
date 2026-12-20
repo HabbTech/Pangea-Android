@@ -123,8 +123,14 @@ fun IosButton(
     val container =
         when {
             style == IosButtonStyle.Plain -> Color.Transparent
-            !enabled || style == IosButtonStyle.Gray || style == IosButtonStyle.Destructive -> c.fieldFill
+
+            // A button that can't be pressed is iOS's flat grey, a shade darker than a field.
+            !enabled -> if (c.isDark) DisabledFillDark else DisabledFillLight
+
+            style == IosButtonStyle.Gray || style == IosButtonStyle.Destructive -> c.fieldFill
+
             style == IosButtonStyle.Filled -> c.tintFill
+
             else -> c.tint.copy(alpha = if (c.isDark) 0.25f else 0.18f)
         }
     val content =
@@ -194,6 +200,9 @@ fun IosGlassButton(
         content()
     }
 }
+
+private val DisabledFillLight = Color(0xFFE9E9EB)
+private val DisabledFillDark = Color(0xFF3A3A3C)
 
 /** A glass button showing [icon] in [tint] (the label colour by default). */
 @Composable

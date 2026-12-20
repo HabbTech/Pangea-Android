@@ -79,12 +79,11 @@ import org.meshtastic.core.resources.pangea_share_group
 import org.meshtastic.core.resources.pangea_share_group_subtitle
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.component.QrDialog
-import org.meshtastic.core.ui.icon.Group
-import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.IosCard
+import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosInset
 import org.meshtastic.core.ui.ios.IosSheet
 import org.meshtastic.core.ui.ios.IosTextField
@@ -147,16 +146,13 @@ fun NewGroupDialog(viewModel: PangeaChatsViewModel, onCreate: (String) -> Unit, 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(
-                MeshtasticIcons.Group,
-                contentDescription = null,
-                tint = c.tint,
-                modifier = Modifier.padding(top = 12.dp).size(64.dp),
-            )
+            Icon(IosIcons.PersonThreeFill, contentDescription = null, tint = c.tint, modifier = Modifier.size(80.dp))
             IosTextField(
                 value = name,
                 onValueChange = { name = it.clampedUtf8(GroupInvite.MAX_NAME_BYTES) },
                 placeholder = stringResource(Res.string.pangea_group_name),
+                // iOS's `.background.secondary`, the fill of a field on a sheet.
+                containerColor = c.secondaryFill,
                 textAlign = TextAlign.Center,
                 textStyle = Ios.type.title3,
                 modifier = Modifier.height(56.dp),

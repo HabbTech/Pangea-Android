@@ -201,6 +201,8 @@ private fun CodeEntry(
             onValueChange = { if (!busy) onTextChange(it) },
             placeholder = stringResource(Res.string.pangea_code_placeholder),
             modifier = Modifier.height(CodeFieldHeight),
+            // iOS's `.background.secondary`, the fill of a field or card on a sheet.
+            containerColor = c.secondaryFill,
             textStyle = Ios.type.body.copy(fontFamily = FontFamily.Monospace, fontSize = 19.sp),
             keyboardOptions =
             KeyboardOptions(
@@ -340,7 +342,7 @@ internal fun ContactsCard(
         if (contacts.isEmpty()) {
             Text(stringResource(Res.string.pangea_contacts_empty), style = Ios.type.footnote, color = c.secondaryLabel)
         } else {
-            Column(Modifier.fillMaxWidth().clip(NewMessageCardShape).background(c.fieldFill)) {
+            Column(Modifier.fillMaxWidth().clip(NewMessageCardShape).background(c.secondaryFill)) {
                 contacts.forEachIndexed { index, person ->
                     if (index > 0) {
                         Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(0.5.dp).background(c.separator))

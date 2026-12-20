@@ -70,7 +70,7 @@ fun MyCodeCard(code: String, link: String, modifier: Modifier = Modifier) {
     val title = stringResource(Res.string.pangea_your_code)
     val c = Ios.colors
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.fieldFill).padding(18.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.secondaryFill).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title, style = Ios.type.subheadline, color = c.secondaryLabel)
