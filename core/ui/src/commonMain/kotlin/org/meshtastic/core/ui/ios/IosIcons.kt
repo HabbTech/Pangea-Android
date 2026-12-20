@@ -259,6 +259,57 @@ object IosIcons {
         }
     }
 
+    // The node list's status symbols, as iOS draws a `.circle.fill` symbol hierarchically: a pale disc of the colour
+    // with the mark on it at full strength.
+
+    /** `checkmark.circle.fill`, hierarchical: a radio heard recently. */
+    val CheckCircleTwoTone: ImageVector by lazy {
+        icon("ios.checkCircleTwoTone") {
+            path(fill = SolidColor(Color.Black), fillAlpha = HIERARCHY_DISC) { circle(12f, 12f, 10f) }
+            stroked(width = 2f) {
+                moveTo(7.6f, 12.5f)
+                lineTo(10.7f, 15.4f)
+                lineTo(16.4f, 8.9f)
+            }
+        }
+    }
+
+    /** `moon.circle.fill`, hierarchical: a radio not heard for a while. */
+    val MoonCircleTwoTone: ImageVector by lazy {
+        icon("ios.moonCircleTwoTone") {
+            path(fill = SolidColor(Color.Black), fillAlpha = HIERARCHY_DISC) { circle(12f, 12f, 10f) }
+            filled {
+                moveTo(13.2f, 6.6f)
+                curveTo(10.2f, 6.9f, 7.9f, 9.3f, 7.9f, 12.3f)
+                curveTo(7.9f, 15.5f, 10.5f, 18.1f, 13.7f, 18.1f)
+                curveTo(15.2f, 18.1f, 16.6f, 17.5f, 17.6f, 16.5f)
+                curveTo(13.9f, 16.5f, 11.2f, 13.9f, 11.2f, 10.6f)
+                curveTo(11.2f, 9f, 11.9f, 7.6f, 13.2f, 6.6f)
+                close()
+            }
+        }
+    }
+
+    /** `antenna.radiowaves.left.and.right.circle.fill`, hierarchical: the radio this phone is connected to. */
+    val AntennaCircleTwoTone: ImageVector by lazy {
+        icon("ios.antennaCircleTwoTone") {
+            path(fill = SolidColor(Color.Black), fillAlpha = HIERARCHY_DISC) { circle(12f, 12f, 10f) }
+            filled { circle(12f, 11f, 1.15f) }
+            stroked(width = 1.4f) {
+                moveTo(12f, 12.2f)
+                lineTo(12f, 17.2f)
+                moveTo(9.7f, 8.8f)
+                curveTo(8.5f, 10f, 8.5f, 12f, 9.7f, 13.2f)
+                moveTo(14.3f, 8.8f)
+                curveTo(15.5f, 10f, 15.5f, 12f, 14.3f, 13.2f)
+                moveTo(7.6f, 6.9f)
+                curveTo(5.3f, 9.2f, 5.3f, 12.8f, 7.6f, 15.1f)
+                moveTo(16.4f, 6.9f)
+                curveTo(18.7f, 9.2f, 18.7f, 12.8f, 16.4f, 15.1f)
+            }
+        }
+    }
+
     /** `message`: incoming messages on the setup pages. */
     val MessageOutline: ImageVector by lazy {
         icon("ios.message") {
@@ -3129,6 +3180,9 @@ object IosIcons {
             }
         }
     }
+
+    /** How strong iOS draws the disc of a hierarchical `.circle.fill` symbol under its mark. */
+    private const val HIERARCHY_DISC = 0.26f
 
     private fun icon(name: String, size: Float = 24f, viewport: Float = 24f, block: ImageVector.Builder.() -> Unit) =
         ImageVector.Builder(name, size.dp, size.dp, viewport, viewport).apply(block).build()

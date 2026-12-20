@@ -74,6 +74,9 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosRuleThickness
+import org.meshtastic.core.ui.ios.brandGreen
+import org.meshtastic.core.ui.ios.brandOrange
+import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.util.LocalModemPreset
 
@@ -172,15 +175,17 @@ fun IosNodeRow(
                     icon = if (thatNode.hasPKC) MeshtasticIcons.Lock else MeshtasticIcons.LockOpen,
                     tint = if (thatNode.hasPKC) c.systemGreen else c.systemYellow,
                     text = name,
-                    color = c.label,
+                    // The name is the iPhone app's `Color.primary`; the lines under it its plain grey; the status
+                    // symbols its own green and orange.
+                    color = c.brandPrimary,
                 )
                 if (isThisNode && connectionState is ConnectionState.Connected) {
-                    Line(IosIcons.Antenna, c.systemGreen, stringResource(Res.string.pangea_radio_connected))
+                    Line(IosIcons.AntennaCircleTwoTone, c.brandGreen, stringResource(Res.string.pangea_radio_connected))
                 }
                 if (thatNode.lastHeard > 0) {
                     Line(
-                        icon = IosIcons.CheckCircle,
-                        tint = if (thatNode.isOnline) c.systemGreen else c.tertiaryLabel,
+                        icon = if (thatNode.isOnline) IosIcons.CheckCircleTwoTone else IosIcons.MoonCircleTwoTone,
+                        tint = if (thatNode.isOnline) c.brandGreen else c.brandOrange,
                         text = DateFormatter.formatDateTimeShort(thatNode.lastHeard * MILLIS),
                     )
                 }
@@ -191,7 +196,7 @@ fun IosNodeRow(
                         Text(
                             stringResource(Res.string.pangea_hops_away),
                             style = Ios.type.callout,
-                            color = c.secondaryLabel,
+                            color = c.systemGray,
                         )
                         Spacer(Modifier.width(8.dp))
                         // iOS's numbered square symbol, a size up from the line's text.
@@ -221,7 +226,7 @@ fun IosNodeRow(
 }
 
 @Composable
-private fun Line(icon: ImageVector, tint: Color, text: String, color: Color = Ios.colors.secondaryLabel) {
+private fun Line(icon: ImageVector, tint: Color, text: String, color: Color = Ios.colors.systemGray) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         LineIcon(icon, tint)
         Text(text, style = Ios.type.callout, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
