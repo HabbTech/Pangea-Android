@@ -39,8 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
@@ -136,7 +139,13 @@ fun IosSegmentedControl(
     }
 }
 
-/** A map control as iOS 26 draws it: a rounded-square glass button with the symbol in [tint]. */
+// The iPhone's own map controls (locate, 3D): 44 pt squares with 8 pt corners, nearly opaque, over a small tight shadow
+// (UIKit's shadowRadius 2, offset 1 pt down, 20% black), not glass's wide soft one.
+private val MapControlSize = 44.dp
+private val MapControlShape = RoundedCornerShape(8.dp)
+private val MapControlShadow = Shadow(radius = 4.dp, color = Color.Black, offset = DpOffset(0.dp, 1.dp), alpha = 0.2f)
+
+/** A map control as the iPhone app draws it: a small rounded square with the symbol in [tint]. */
 @Composable
 fun IosGlassMapButton(
     icon: ImageVector,
@@ -146,12 +155,12 @@ fun IosGlassMapButton(
     tint: Color = Ios.colors.label,
 ) {
     val c = Ios.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = MapControlShape
     Box(
         modifier =
         modifier
-            .size(50.dp)
-            .iosGlassShadow(shape, c)
+            .size(MapControlSize)
+            .dropShadow(shape, MapControlShadow)
             .clip(shape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)
@@ -164,7 +173,7 @@ fun IosGlassMapButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -178,12 +187,12 @@ fun IosGlassMapTextButton(
     contentDescription: String? = null,
 ) {
     val c = Ios.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = MapControlShape
     Box(
         modifier =
         modifier
-            .size(50.dp)
-            .iosGlassShadow(shape, c)
+            .size(MapControlSize)
+            .dropShadow(shape, MapControlShadow)
             .clip(shape)
             .background(c.chrome)
             .iosPressable(onClick = onClick)
@@ -196,6 +205,6 @@ fun IosGlassMapTextButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Ios.type.title3, color = if (selected) c.tint else c.label)
+        Text(text, style = Ios.type.title2, color = if (selected) c.tint else c.label)
     }
 }

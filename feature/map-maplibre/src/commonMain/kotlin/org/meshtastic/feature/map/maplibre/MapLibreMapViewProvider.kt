@@ -299,7 +299,7 @@ private fun BoxScope.MapSideButtons(
         icon = if (location.following) IosIcons.LocationFill else IosIcons.Location,
         contentDescription = stringResource(Res.string.toggle_my_position),
         onClick = location.onToggleFollow,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom + locateAboveBar),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = bottom + locateAboveBar),
     )
     IosGlassMapTextButton(
         text = stringResource(Res.string.pangea_map_3d),
@@ -313,7 +313,7 @@ private fun BoxScope.MapSideButtons(
                 )
             }
         },
-        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom + tiltAboveBar),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = bottom + tiltAboveBar),
     )
 }
 
@@ -321,7 +321,8 @@ private fun BoxScope.MapSideButtons(
  * Where iOS stacks its locate and 3D buttons above the tab bar, over the row of map controls (Expert Mode's four, or
  * standard mode's style button), and how far 3D tilts the map.
  */
-private val LOCATE_ABOVE_BAR = 126.dp
+// 44 dp buttons 10 dp apart, 12 dp from the edge.
+private val LOCATE_ABOVE_BAR = 125.dp
 private val TILT_ABOVE_BAR = 71.dp
 private const val TILT_3D = 60.0
 
