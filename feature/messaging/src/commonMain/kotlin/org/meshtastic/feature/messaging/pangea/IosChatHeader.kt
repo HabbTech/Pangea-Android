@@ -121,7 +121,8 @@ internal fun IosChatHeader(
             value = searchQuery,
             onValueChange = onSearchChange,
             placeholder = stringResource(Res.string.pangea_find_in_conversation),
-            modifier = Modifier.padding(horizontal = IosInset, vertical = 4.dp),
+            // The iPhone's field stands 7 pt under the bar; the room the header takes stays the same.
+            modifier = Modifier.padding(start = IosInset, end = IosInset, top = 7.dp, bottom = 1.dp),
             trailing = menu,
         )
     }
