@@ -45,6 +45,7 @@ import org.meshtastic.core.resources.soil_water_metrics
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosActivityIndicator
 import org.meshtastic.core.ui.ios.IosSection
+import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.feature.node.component.AdministrationSection
 import org.meshtastic.feature.node.component.AirQualityInfoCards
 import org.meshtastic.feature.node.component.DeviceLinksSection
@@ -114,7 +115,11 @@ fun NodeDetailList(
 ) {
     val metrics = uiState.metricsState
     val isLocal = metrics.isLocal
-    LazyColumn(modifier = modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(bottom = LocalIosBottomInset.current + 24.dp),
+    ) {
         metrics.deviceHardware?.let { hardware ->
             item { NodeHardwareSection(deviceHardware = hardware, reportedTarget = metrics.reportedTarget) }
         }

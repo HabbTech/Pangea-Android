@@ -42,6 +42,7 @@ import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.SharedContactDialog
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosBottomSheet
+import org.meshtastic.core.ui.ios.IosDrawsUnderTabBar
 import org.meshtastic.core.ui.util.ActiveWhileStarted
 import org.meshtastic.feature.node.compass.CompassUiState
 import org.meshtastic.feature.node.compass.CompassViewModel
@@ -121,6 +122,8 @@ private fun NodeDetailScaffold(
             )
         },
     ) { paddingValues ->
+        // As on iOS, the page runs on under the floating tab bar (the list pads its own last row clear of it).
+        IosDrawsUnderTabBar()
         NodeDetailContent(
             uiState = uiState,
             listState = listState,
@@ -144,7 +147,7 @@ private fun NodeDetailScaffold(
             },
             onFirmwareSelect = { activeOverlay = NodeDetailOverlay.FirmwareReleaseInfo(it) },
             onSaveNotes = { num, notes -> viewModel.setNodeNotes(num, notes) },
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
         )
     }
 

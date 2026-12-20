@@ -66,7 +66,9 @@ import org.meshtastic.core.resources.remotely_administrating
 import org.meshtastic.core.ui.component.BasicListItem
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.component.MainAppBar
+import org.meshtastic.core.ui.ios.IosDrawsUnderTabBar
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.core.ui.theme.SemanticColors
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import org.meshtastic.feature.settings.component.expertModeCaptionColor
@@ -205,11 +207,14 @@ fun SettingsScreen(
             }
         },
     ) { paddingValues ->
+        // As on iOS, the list runs on under the floating tab bar; its own bottom padding keeps the last row clear.
+        IosDrawsUnderTabBar()
+        val underTabBar = maxOf(LocalIosBottomInset.current, paddingValues.calculateBottomPadding())
         Column(
             modifier =
             Modifier.verticalScroll(rememberScrollState())
-                .padding(paddingValues)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                .padding(top = paddingValues.calculateTopPadding())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = underTabBar + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Pangea Expert Mode opens as the iPhone app's does: About, Help, App Settings and Firmware Updates, then

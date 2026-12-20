@@ -49,6 +49,8 @@ import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.PreferenceFooter
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosCardShape
+import org.meshtastic.core.ui.ios.IosDrawsUnderTabBar
+import org.meshtastic.core.ui.ios.LocalIosBottomInset
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.feature.settings.radio.ResponseState
 
@@ -72,6 +74,9 @@ fun <T : Message<T, *>> RadioConfigScreenList(
     content: LazyListScope.() -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    // As on iOS, the form runs on under the floating tab bar; its own bottom padding keeps the last row clear of it.
+    IosDrawsUnderTabBar()
+    val underTabBar = LocalIosBottomInset.current
 
     Box(modifier = modifier) {
         Scaffold(
@@ -91,9 +96,15 @@ fun <T : Message<T, *>> RadioConfigScreenList(
             val showFooterButtons = configState.isDirty || additionalDirtyCheck()
 
             LazyColumn(
-                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize(),
                 // iOS's first card starts about 10 pt under the large title's bar.
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 3.dp, bottom = 16.dp),
+                contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 3.dp,
+                    bottom = maxOf(underTabBar, innerPadding.calculateBottomPadding()) + 16.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // iOS heads each radio settings form with whose radio it is.
