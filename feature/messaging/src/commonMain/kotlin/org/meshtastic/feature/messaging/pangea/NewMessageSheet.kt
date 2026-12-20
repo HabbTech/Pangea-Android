@@ -42,9 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -140,6 +142,8 @@ fun NewMessageSheet(viewModel: PangeaChatsViewModel, onOpenChat: (String) -> Uni
                 },
                 parsed = parsed,
                 busy = busy,
+                // Opened on nobody in particular, the field is ready to type in, as on iOS.
+                focusOnOpen = prefill == null,
                 scanError = scanError,
                 onScan = { contents ->
                     when {
@@ -186,6 +190,7 @@ private fun CodeEntry(
     onTextChange: (String) -> Unit,
     parsed: PangeaCode.Invite?,
     busy: Boolean,
+    focusOnOpen: Boolean,
     scanError: Boolean,
     onScan: (String) -> Unit,
     onStart: () -> Unit,
@@ -193,6 +198,14 @@ private fun CodeEntry(
     val scanner = LocalBarcodeScannerProvider.current { contents -> contents?.let(onScan) }
     val canScan = LocalBarcodeScannerSupported.current
     val c = Ios.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // Once the sheet has had a frame to put the field on screen.
+        if (focusOnOpen) {
+            withFrameNanos {}
+            runCatching { focus.requestFocus() }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.pangea_message_someone_title), style = Ios.type.headline, color = c.label)
@@ -203,6 +216,7 @@ private fun CodeEntry(
             modifier = Modifier.height(CodeFieldHeight),
             // iOS's `.background.secondary`, the fill of a field or card on a sheet.
             containerColor = c.secondaryFill,
+            focusRequester = focus,
             textStyle = Ios.type.body.copy(fontFamily = FontFamily.Monospace, fontSize = 19.sp),
             keyboardOptions =
             KeyboardOptions(

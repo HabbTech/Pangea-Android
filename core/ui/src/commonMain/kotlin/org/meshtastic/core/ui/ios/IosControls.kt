@@ -59,6 +59,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -371,6 +373,8 @@ fun IosTextField(
     containerColor: Color = Ios.colors.fieldFill,
     // `PasswordVisualTransformation` makes it iOS's SecureField.
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    // For a field that takes the keyboard as its page opens, as SwiftUI's `.focused` does.
+    focusRequester: FocusRequester? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val c = Ios.colors
@@ -395,7 +399,7 @@ fun IosTextField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
             decorationBox = { innerTextField ->
                 Box(Modifier.fillMaxWidth()) {
                     if (value.isEmpty()) {
