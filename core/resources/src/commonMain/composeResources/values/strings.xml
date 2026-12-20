@@ -1621,6 +1621,7 @@
     <string name="pangea_link_warn_uplink">If MQTT is on, shares messages to the internet (MQTT uplink)</string>
     <string name="pangea_local_stats_log">Local Stats Log</string>
     <string name="pangea_logging">Logging</string>
+    <string name="pangea_logs_label">Logs:</string>
     <string name="pangea_maker_hardware">Maker Hardware</string>
     <string name="pangea_map_2d">2D</string>
     <string name="pangea_map_3d">3D</string>
@@ -1861,6 +1862,7 @@
     <string name="pangea_trace_route_log">Trace Route Log</string>
     <string name="pangea_try_again">Try Again</string>
     <string name="pangea_udp_broadcast">UDP Broadcast</string>
+    <string name="pangea_unheard_current_lora">Not heard on current LoRa</string>
     <string name="pangea_unmonitored">Unmonitored</string>
     <string name="pangea_unpin">Unpin</string>
     <string name="pangea_unreachable">%1$s didn't answer. Make sure their radio is on and in range, then try again.</string>

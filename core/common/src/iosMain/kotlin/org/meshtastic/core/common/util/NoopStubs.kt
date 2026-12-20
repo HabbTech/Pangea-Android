@@ -43,6 +43,8 @@ actual object DateFormatter {
 
     actual fun formatDateTimeNumeric(timestampMillis: Long): String = ""
 
+    actual fun formatDateTimeNumericFullYear(timestampMillis: Long): String = ""
+
     actual fun formatMonthYear(timestampMillis: Long): String = ""
 
     actual fun shortWeekdayNames(): List<String> = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")

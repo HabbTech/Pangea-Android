@@ -19,7 +19,6 @@ package org.meshtastic.core.ui.component
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,15 +43,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.Node
@@ -62,30 +57,19 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.node_list_click_label
 import org.meshtastic.core.resources.node_list_long_click_label
 import org.meshtastic.core.resources.pangea_battery_charging
-import org.meshtastic.core.resources.pangea_hops_away
-import org.meshtastic.core.resources.pangea_radio_connected
-import org.meshtastic.core.resources.pangea_role_value
 import org.meshtastic.core.resources.unknown_username
-import org.meshtastic.core.ui.icon.Favorite
-import org.meshtastic.core.ui.icon.HopCount
-import org.meshtastic.core.ui.icon.Lock
-import org.meshtastic.core.ui.icon.LockOpen
-import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosRuleThickness
-import org.meshtastic.core.ui.ios.brandGreen
-import org.meshtastic.core.ui.ios.brandOrange
-import org.meshtastic.core.ui.ios.brandPrimary
 import org.meshtastic.core.ui.ios.rule
 import org.meshtastic.core.ui.util.LocalModemPreset
 
 /**
  * A radio in Expert Mode's Nodes list, drawn like the Pangea iPhone app's: its short name on its colour with the
- * battery under it, then a line each for the name (with its key lock), "Connected" for ours, when it was last heard,
- * its role and how many hops away, a star for favourites and a chevron.
+ * battery under it, the lines of [IosNodeLines] beside that, and a chevron. A rule closes the row, and [topRule] opens
+ * the list's first one, as an iOS list does.
  */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongParameterList")
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IosNodeRow(
@@ -94,6 +78,7 @@ fun IosNodeRow(
     distanceUnits: MeasurementSystem,
     connectionState: ConnectionState,
     modifier: Modifier = Modifier,
+    topRule: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -105,6 +90,7 @@ fun IosNodeRow(
         remember(thisNode, thatNode, distanceUnits) {
             thisNode?.distance(thatNode)?.takeIf { it > 0 }?.toDistanceString(distanceUnits)
         }
+    val bearing = remember(thisNode, thatNode) { thisNode?.bearing(thatNode) }
     val strings = rememberNodeDescriptionStrings()
     val modemPreset = LocalModemPreset.current
     val description =
@@ -139,105 +125,67 @@ fun IosNodeRow(
                 onLongClick = onLongClick,
             ),
     ) {
+        if (topRule) RowRule()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = ROW_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.width(AVATAR_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier.size(AVATAR).clip(CircleShape).background(Color(thatNode.colors.second)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(thatNode.user.short_name, style = Ios.type.title2, color = Color(thatNode.colors.first))
-                }
-                thatNode.batteryLevel
-                    ?.takeIf { it > 0 }
-                    ?.let { level ->
-                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BatteryGlyph(level)
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (level > FULL_BATTERY) {
-                                    stringResource(Res.string.pangea_battery_charging)
-                                } else {
-                                    "$level%"
-                                },
-                                style = Ios.type.footnote,
-                                color = c.secondaryLabel,
-                            )
-                        }
-                    }
-            }
+            NodeAvatar(thatNode)
             Spacer(Modifier.width(13.dp))
             // iOS sets each line in callout, 21 pt apart; a single line of text here is about 19 dp tall.
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Line(
-                    icon = if (thatNode.hasPKC) MeshtasticIcons.Lock else MeshtasticIcons.LockOpen,
-                    tint = if (thatNode.hasPKC) c.systemGreen else c.systemYellow,
-                    text = name,
-                    // The name is the iPhone app's `Color.primary`; the lines under it its plain grey; the status
-                    // symbols its own green and orange.
-                    color = c.brandPrimary,
+                IosNodeLines(
+                    node = thatNode,
+                    name = name,
+                    roleLabel = roleLabel,
+                    isThisNode = isThisNode,
+                    isConnected = connectionState is ConnectionState.Connected,
+                    distance = distance,
+                    bearing = bearing,
                 )
-                if (isThisNode && connectionState is ConnectionState.Connected) {
-                    Line(IosIcons.AntennaCircleTwoTone, c.brandGreen, stringResource(Res.string.pangea_radio_connected))
-                }
-                if (thatNode.lastHeard > 0) {
-                    Line(
-                        icon = if (thatNode.isOnline) IosIcons.CheckCircleTwoTone else IosIcons.MoonCircleTwoTone,
-                        tint = if (thatNode.isOnline) c.brandGreen else c.brandOrange,
-                        text = DateFormatter.formatDateTimeShort(thatNode.lastHeard * MILLIS),
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(IosIcons.ChevronRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(14.dp))
+        }
+        RowRule()
+    }
+}
+
+/** The rule between rows: 22.7 dp in from the start and 19 dp from the end, as the iPhone's list draws it. */
+@Composable
+private fun RowRule() {
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(start = 22.7.dp, end = 19.dp)
+            .height(IosRuleThickness)
+            .background(Ios.colors.rule),
+    )
+}
+
+/** The radio's short name on its colour, 70 dp across, with its battery under it. */
+@Composable
+private fun NodeAvatar(node: Node) {
+    val c = Ios.colors
+    Column(Modifier.width(AVATAR_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(AVATAR).clip(CircleShape).background(Color(node.colors.second)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(node.user.short_name, style = Ios.type.title2, color = Color(node.colors.first))
+        }
+        node.batteryLevel
+            ?.takeIf { it > 0 }
+            ?.let { level ->
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BatteryGlyph(level)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (level > FULL_BATTERY) stringResource(Res.string.pangea_battery_charging) else "$level%",
+                        style = Ios.type.footnote,
+                        color = c.secondaryLabel,
                     )
                 }
-                Line(IosIcons.Radio, c.label, stringResource(Res.string.pangea_role_value, roleLabel))
-                if (!isThisNode && thatNode.hopsAway > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LineIcon(MeshtasticIcons.HopCount, c.label)
-                        Text(
-                            stringResource(Res.string.pangea_hops_away),
-                            style = Ios.type.callout,
-                            color = c.systemGray,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        // iOS's numbered square symbol, a size up from the line's text.
-                        Text(
-                            thatNode.hopsAway.toString(),
-                            style = Ios.type.callout,
-                            color = c.label,
-                            modifier =
-                            Modifier.padding(vertical = 2.dp)
-                                .border(1.5.dp, c.label, RoundedCornerShape(5.dp))
-                                .padding(horizontal = 7.dp),
-                        )
-                    }
-                }
             }
-            Column(Modifier.height(AVATAR), horizontalAlignment = Alignment.End) {
-                if (thatNode.isFavorite) {
-                    Icon(MeshtasticIcons.Favorite, null, tint = c.systemYellow, modifier = Modifier.size(24.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                Icon(IosIcons.ChevronRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.weight(1f))
-            }
-        }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IosRuleThickness).background(c.rule))
-    }
-}
-
-@Composable
-private fun Line(icon: ImageVector, tint: Color, text: String, color: Color = Ios.colors.systemGray) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        LineIcon(icon, tint)
-        Text(text, style = Ios.type.callout, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun LineIcon(icon: ImageVector, tint: Color) {
-    // iOS centres each symbol in a 30 pt column and starts the words 8 pt after it.
-    Box(Modifier.padding(end = 8.dp).width(30.dp), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -280,7 +228,6 @@ private val AVATAR_COLUMN = 70.dp
 private val ROW_PADDING = 18.dp
 private const val FULL_BATTERY = 100
 private const val LOW_BATTERY = 20
-private const val MILLIS = 1000L
 
 /** The battery's nub, as a share of its height. */
 private const val NUB_HEIGHT = 0.36f

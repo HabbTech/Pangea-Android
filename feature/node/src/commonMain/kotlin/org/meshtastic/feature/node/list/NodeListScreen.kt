@@ -233,6 +233,8 @@ fun NodeListScreen(
                         thatNode = node,
                         distanceUnits = state.distanceUnits,
                         connectionState = connectionState,
+                        // An iOS list rules off its first row from what is above it.
+                        topRule = nodes.firstOrNull()?.num == node.num,
                         onClick = { navigateToNodeDetails(node.num) },
                         onLongClick = longClick,
                     )
@@ -365,7 +367,9 @@ fun NodeListScreen(
                         modifier =
                         Modifier.fillMaxWidth()
                             .background(Ios.colors.background)
-                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            // The iPhone's field stands 2 pt lower under the title, and its first rule 15 pt below
+                            // it.
+                            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 15.3.dp),
                     ) {
                         NodeFilterSearchBar(
                             filterText = state.filter.filterText,

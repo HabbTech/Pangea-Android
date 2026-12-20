@@ -53,6 +53,12 @@ expect object DateFormatter {
     /** A numeric date and a short time, without seconds ("10/22/26, 12:29 AM"), as iOS's `.numeric, .shortened`. */
     fun formatDateTimeNumeric(timestampMillis: Long): String
 
+    /**
+     * [formatDateTimeNumeric] with the year in full ("10/18/2026, 6:25 PM"), which is how the iPhone app's node list
+     * writes when a radio was last heard.
+     */
+    fun formatDateTimeNumericFullYear(timestampMillis: Long): String
+
     /** The month and year of a timestamp, spelled out in the user's language ("October 2026"): a calendar's title. */
     fun formatMonthYear(timestampMillis: Long): String
 

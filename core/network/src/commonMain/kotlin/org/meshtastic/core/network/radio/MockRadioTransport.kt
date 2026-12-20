@@ -352,6 +352,7 @@ class MockRadioTransport(
                     }
                     .build()
             wb.hops_away = 0
+            wb.heard_on_current_lora = true
         }
         .build()
 
@@ -384,6 +385,9 @@ class MockRadioTransport(
             wb.snr = snr
             wb.hops_away = hops
             wb.channel = 0
+            // The simulated firmware is new enough to report this, so a node left unmarked would read as one the
+            // radio has not heard on its settings, and the app would offer to remove the whole demo mesh.
+            wb.heard_on_current_lora = true
         }
         .build()
 

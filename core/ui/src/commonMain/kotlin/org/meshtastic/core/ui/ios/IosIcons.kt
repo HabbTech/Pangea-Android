@@ -2319,6 +2319,256 @@ object IosIcons {
         }
     }
 
+    /** `lock.fill`: a radio with a public key on file. */
+    val LockFill: ImageVector by lazy {
+        icon("ios.lockFill") {
+            filled { roundRect(5.5f, 10.6f, 18.5f, 21f, 2.2f) }
+            stroked(width = 2f) {
+                moveTo(8.6f, 10.8f)
+                lineTo(8.6f, 7.4f)
+                curveTo(8.6f, 5.2f, 10f, 3.6f, 12f, 3.6f)
+                curveTo(14f, 3.6f, 15.4f, 5.2f, 15.4f, 7.4f)
+                lineTo(15.4f, 10.8f)
+            }
+        }
+    }
+
+    /** `lock.open.fill`: a radio with no public key, whose direct messages use the channel's key. */
+    val LockOpenFill: ImageVector by lazy {
+        icon("ios.lockOpenFill") {
+            filled { roundRect(3.2f, 10.6f, 15.6f, 21f, 2.2f) }
+            stroked(width = 2f) {
+                moveTo(12.6f, 10.8f)
+                lineTo(12.6f, 7.2f)
+                curveTo(12.6f, 5.1f, 14.2f, 3.6f, 16.3f, 3.6f)
+                curveTo(18.4f, 3.6f, 20f, 5.1f, 20f, 7.2f)
+                lineTo(20f, 9.4f)
+            }
+        }
+    }
+
+    /** `key.slash`: a radio whose key no longer matches the one on file. */
+    val KeySlash: ImageVector by lazy {
+        icon("ios.keySlash") {
+            stroked(width = 1.6f) {
+                circle(8.2f, 8.2f, 4.4f)
+                moveTo(11.4f, 11.4f)
+                lineTo(20f, 20f)
+                moveTo(17.2f, 17.2f)
+                lineTo(19f, 15.4f)
+                moveTo(3.5f, 20.5f)
+                lineTo(20.5f, 3.5f)
+            }
+        }
+    }
+
+    /** Pangea-Apple's `radio.badge.shield.checkmark`: a radio whose signed broadcasts our radio has checked. */
+    val RadioShield: ImageVector by lazy {
+        icon("ios.radioShield") {
+            filled {
+                roundRect(5f, 1.8f, 6.8f, 4.6f, 0.7f)
+                roundRect(5.4f, 7.2f, 12.6f, 11.8f, 1f)
+                circle(7f, 16f, 0.85f)
+                circle(11f, 16f, 0.85f)
+                moveTo(18f, 11.2f)
+                lineTo(22f, 12.7f)
+                lineTo(22f, 15.6f)
+                curveTo(22f, 18.4f, 20.2f, 20.1f, 18f, 21.1f)
+                curveTo(15.8f, 20.1f, 14f, 18.4f, 14f, 15.6f)
+                lineTo(14f, 12.7f)
+                close()
+            }
+            stroked(width = 1.7f) {
+                moveTo(12.4f, 20.6f)
+                lineTo(5.6f, 20.6f)
+                curveTo(4.2f, 20.6f, 3.2f, 19.6f, 3.2f, 18.2f)
+                lineTo(3.2f, 6.4f)
+                curveTo(3.2f, 5f, 4.2f, 4f, 5.6f, 4f)
+                lineTo(12.4f, 4f)
+                curveTo(13.8f, 4f, 14.8f, 5f, 14.8f, 6.4f)
+                lineTo(14.8f, 9f)
+            }
+        }
+    }
+
+    /** `apps.iphone`: the Client role. */
+    val AppsIphone: ImageVector by lazy {
+        icon("ios.appsIphone") {
+            stroked(width = 1.6f) { roundRect(6.4f, 2.4f, 17.6f, 21.6f, 2.6f) }
+            filled {
+                roundRect(8.8f, 5.4f, 11.2f, 7.8f, 0.6f)
+                roundRect(12.8f, 5.4f, 15.2f, 7.8f, 0.6f)
+                roundRect(8.8f, 9.2f, 11.2f, 11.6f, 0.6f)
+                roundRect(12.8f, 9.2f, 15.2f, 11.6f, 0.6f)
+                roundRect(8.8f, 13f, 11.2f, 15.4f, 0.6f)
+                roundRect(12.8f, 13f, 15.2f, 15.4f, 0.6f)
+            }
+        }
+    }
+
+    /** `speaker.slash`: the Client Mute role. */
+    val SpeakerSlash: ImageVector by lazy {
+        icon("ios.speakerSlash") {
+            stroked(width = 1.6f) {
+                moveTo(5f, 9.6f)
+                lineTo(8.4f, 9.6f)
+                lineTo(13f, 5.6f)
+                lineTo(13f, 18.4f)
+                lineTo(8.4f, 14.4f)
+                lineTo(5f, 14.4f)
+                close()
+                moveTo(4f, 4f)
+                lineTo(20f, 20f)
+            }
+        }
+    }
+
+    /** `wifi.router`: the Router and Repeater roles. */
+    val WifiRouter: ImageVector by lazy {
+        icon("ios.wifiRouter") {
+            stroked(width = 1.6f) {
+                roundRect(2.8f, 14.6f, 21.2f, 19.8f, 2.2f)
+                moveTo(9.2f, 9.8f)
+                curveTo(10.8f, 8.4f, 13.2f, 8.4f, 14.8f, 9.8f)
+                moveTo(6.8f, 7.2f)
+                curveTo(9.8f, 4.4f, 14.2f, 4.4f, 17.2f, 7.2f)
+            }
+            filled {
+                circle(12f, 12f, 1f)
+                circle(6.4f, 17.2f, 0.8f)
+                circle(9.4f, 17.2f, 0.8f)
+                circle(12.4f, 17.2f, 0.8f)
+            }
+        }
+    }
+
+    /** `mappin.and.ellipse.circle`: the Tracker role. */
+    val MapPinEllipseCircle: ImageVector by lazy {
+        icon("ios.mapPinEllipseCircle") {
+            stroked(width = 1.5f) {
+                circle(12f, 12f, 9.2f)
+                moveTo(12f, 10.6f)
+                lineTo(12f, 15.6f)
+                moveTo(9.4f, 15.2f)
+                curveTo(8.2f, 15.6f, 8.2f, 16.8f, 9.6f, 17.2f)
+                curveTo(11f, 17.6f, 13f, 17.6f, 14.4f, 17.2f)
+                curveTo(15.8f, 16.8f, 15.8f, 15.6f, 14.6f, 15.2f)
+            }
+            filled { circle(12f, 8.4f, 2.3f) }
+        }
+    }
+
+    /** `shield.checkered`: the TAK role. */
+    val ShieldCheckered: ImageVector by lazy {
+        icon("ios.shieldCheckered") {
+            stroked(width = 1.5f) {
+                moveTo(12f, 2.8f)
+                lineTo(19.4f, 5.6f)
+                lineTo(19.4f, 11.6f)
+                curveTo(19.4f, 16.4f, 16.2f, 19.6f, 12f, 21.4f)
+                curveTo(7.8f, 19.6f, 4.6f, 16.4f, 4.6f, 11.6f)
+                lineTo(4.6f, 5.6f)
+                close()
+            }
+            filled {
+                moveTo(12f, 2.8f)
+                lineTo(4.6f, 5.6f)
+                lineTo(4.6f, 11.6f)
+                lineTo(12f, 11.6f)
+                close()
+                moveTo(12f, 11.6f)
+                lineTo(19.4f, 11.6f)
+                curveTo(19.4f, 16.4f, 16.2f, 19.6f, 12f, 21.4f)
+                close()
+            }
+        }
+    }
+
+    /** `dog`: the TAK Tracker role. */
+    val Dog: ImageVector by lazy {
+        icon("ios.dog") {
+            stroked(width = 1.5f) {
+                moveTo(7.6f, 6.4f)
+                curveTo(9.2f, 5f, 14.8f, 5f, 16.4f, 6.4f)
+                lineTo(17f, 13.4f)
+                curveTo(17f, 17.4f, 14.8f, 20f, 12f, 20f)
+                curveTo(9.2f, 20f, 7f, 17.4f, 7f, 13.4f)
+                close()
+                moveTo(7.6f, 6.4f)
+                curveTo(5f, 5.8f, 3.2f, 8f, 3.6f, 11f)
+                curveTo(3.8f, 12.6f, 5.4f, 13.2f, 7f, 12.2f)
+                moveTo(16.4f, 6.4f)
+                curveTo(19f, 5.8f, 20.8f, 8f, 20.4f, 11f)
+                curveTo(20.2f, 12.6f, 18.6f, 13.2f, 17f, 12.2f)
+            }
+            filled {
+                circle(9.9f, 11.2f, 0.85f)
+                circle(14.1f, 11.2f, 0.85f)
+                oval(12f, 15.2f, 1.5f, 1.05f)
+            }
+        }
+    }
+
+    /** `house`: the Client Base role. */
+    val House: ImageVector by lazy {
+        icon("ios.house") {
+            stroked(width = 1.6f) {
+                moveTo(3.4f, 11.6f)
+                lineTo(12f, 4f)
+                lineTo(20.6f, 11.6f)
+                moveTo(5.8f, 9.8f)
+                lineTo(5.8f, 19.8f)
+                lineTo(18.2f, 19.8f)
+                lineTo(18.2f, 9.8f)
+                moveTo(10f, 19.8f)
+                lineTo(10f, 14.4f)
+                lineTo(14f, 14.4f)
+                lineTo(14f, 19.8f)
+            }
+        }
+    }
+
+    /** `hare`: hops away. */
+    val Hare: ImageVector by lazy {
+        icon("ios.hare") {
+            stroked(width = 1.4f) {
+                // The body and the haunch.
+                oval(10f, 14.8f, 6.2f, 3.7f)
+                // The head, ahead of the body, and the two ears laid back over it.
+                oval(18.2f, 11.4f, 2.9f, 2.4f)
+                moveTo(16.6f, 9.4f)
+                curveTo(14.6f, 7f, 11.6f, 5.4f, 8.8f, 5.4f)
+                curveTo(10.6f, 7.6f, 13f, 9.4f, 15.6f, 10.4f)
+                moveTo(18f, 9f)
+                curveTo(17f, 6.6f, 15f, 4.6f, 12.8f, 3.8f)
+                curveTo(13.4f, 5.4f, 14.4f, 6.8f, 15.8f, 8f)
+                // The legs at full stretch.
+                moveTo(14.6f, 17.4f)
+                lineTo(19.4f, 20f)
+                moveTo(6f, 17.8f)
+                lineTo(2.8f, 20f)
+                lineTo(8.4f, 20f)
+            }
+            filled {
+                circle(19.2f, 10.9f, 0.6f)
+                circle(3.2f, 13.4f, 1.2f)
+            }
+        }
+    }
+
+    /** `location.north`: which way a radio lies; turned to its bearing. */
+    val LocationNorth: ImageVector by lazy {
+        icon("ios.locationNorth") {
+            stroked(width = 1.6f) {
+                moveTo(12f, 3.4f)
+                lineTo(18.6f, 20f)
+                lineTo(12f, 16.4f)
+                lineTo(5.4f, 20f)
+                close()
+            }
+        }
+    }
+
     /** `chevron.left`, for the back button. */
     val ChevronLeft: ImageVector by lazy {
         // A little left of centre, as SF Symbols draws it in a bar button.

@@ -1585,6 +1585,7 @@ pangea_link_warn_tx_off
 pangea_link_warn_uplink
 pangea_local_stats_log
 pangea_logging
+pangea_logs_label
 pangea_maker_hardware
 pangea_map_2d
 pangea_map_3d
@@ -1825,6 +1826,7 @@ pangea_trace_route
 pangea_trace_route_log
 pangea_try_again
 pangea_udp_broadcast
+pangea_unheard_current_lora
 pangea_unmonitored
 pangea_unpin
 pangea_unreachable

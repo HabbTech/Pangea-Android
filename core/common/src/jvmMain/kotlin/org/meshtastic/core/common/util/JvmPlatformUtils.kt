@@ -18,7 +18,9 @@ package org.meshtastic.core.common.util
 
 import java.net.InetAddress
 import java.time.ZoneId
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.abs
@@ -91,6 +93,23 @@ actual object DateFormatter {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
             .localized()
             .format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(zoneId))
+
+    actual fun formatDateTimeNumericFullYear(timestampMillis: Long): String {
+        val locale = Locale.getDefault()
+        // The locale's short date writes the year in two digits; widen it.
+        val pattern =
+            DateTimeFormatterBuilder.getLocalizedDateTimePattern(
+                FormatStyle.SHORT,
+                FormatStyle.SHORT,
+                IsoChronology.INSTANCE,
+                locale,
+            )
+                .replace(TWO_DIGIT_YEAR, "yyyy")
+        return DateTimeFormatter.ofPattern(pattern, locale)
+            .format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(zoneId))
+    }
+
+    private val TWO_DIGIT_YEAR = Regex("(?<!y)yy(?!y)")
 
     actual fun formatMonthYear(timestampMillis: Long): String = DateTimeFormatter.ofPattern("LLLL yyyy")
         .localized()

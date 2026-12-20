@@ -70,6 +70,15 @@ actual object DateFormatter {
     actual fun formatDateTimeNumeric(timestampMillis: Long): String =
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(timestampMillis)
 
+    actual fun formatDateTimeNumericFullYear(timestampMillis: Long): String {
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        // The locale's short date writes the year in two digits; widen it where the pattern can be read.
+        (format as? SimpleDateFormat)?.let { it.applyPattern(it.toPattern().replace(TWO_DIGIT_YEAR, "yyyy")) }
+        return format.format(timestampMillis)
+    }
+
+    private val TWO_DIGIT_YEAR = Regex("(?<!y)yy(?!y)")
+
     actual fun formatMonthYear(timestampMillis: Long): String =
         SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(Date(timestampMillis))
 
