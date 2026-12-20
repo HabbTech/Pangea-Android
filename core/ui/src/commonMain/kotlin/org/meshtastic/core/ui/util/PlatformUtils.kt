@@ -97,6 +97,13 @@ expect fun rememberSaveFileLauncher(
 expect val bleScanRequiresLocationServices: Boolean
 
 /**
+ * Whether the user has asked the system for more contrast: Android 14's Colour contrast setting at Medium or High. The
+ * iPhone app follows iOS's Increase Contrast the same way, with a darker tint in light mode and a lighter one in dark
+ * mode. Always `false` where the platform has no such setting.
+ */
+@Composable expect fun isContrastIncreased(): Boolean
+
+/**
  * Returns whether Bluetooth is currently turned off at the system level (the adapter exists but is disabled). Always
  * `false` on devices without Bluetooth and on platforms where the concept doesn't apply.
  */

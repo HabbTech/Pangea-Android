@@ -245,7 +245,7 @@ private fun ChatMetadata(contact: Contact, modifier: Modifier = Modifier) {
             Text(
                 text = text,
                 modifier =
-                Modifier.background(Ios.colors.tint, shape = CircleShape)
+                Modifier.background(Ios.colors.tintFill, shape = CircleShape)
                     .defaultMinSize(minWidth = 20.dp)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 textAlign = TextAlign.Center,

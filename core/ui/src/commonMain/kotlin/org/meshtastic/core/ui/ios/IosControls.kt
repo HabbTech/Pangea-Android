@@ -124,7 +124,7 @@ fun IosButton(
         when {
             style == IosButtonStyle.Plain -> Color.Transparent
             !enabled || style == IosButtonStyle.Gray || style == IosButtonStyle.Destructive -> c.fieldFill
-            style == IosButtonStyle.Filled -> c.tint
+            style == IosButtonStyle.Filled -> c.tintFill
             else -> c.tint.copy(alpha = if (c.isDark) 0.25f else 0.18f)
         }
     val content =
@@ -473,7 +473,7 @@ fun IosStatusPill(
             Box(
                 Modifier.height(27.dp)
                     .clip(CircleShape)
-                    .background(c.tint)
+                    .background(c.tintFill)
                     .iosPressable(onClick = onAction)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,

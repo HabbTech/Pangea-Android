@@ -33,13 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import co.touchlab.kermit.Logger
-import org.meshtastic.core.ui.ios.DarkIosColors
 import org.meshtastic.core.ui.ios.IosHighlight
-import org.meshtastic.core.ui.ios.LightIosColors
 import org.meshtastic.core.ui.ios.LocalIosColors
 import org.meshtastic.core.ui.ios.LocalIosTypography
 import org.meshtastic.core.ui.ios.interFontFamily
+import org.meshtastic.core.ui.ios.iosColors
 import org.meshtastic.core.ui.ios.iosTypography
+import org.meshtastic.core.ui.util.isContrastIncreased
 import kotlin.coroutines.cancellation.CancellationException
 
 private val lightScheme =
@@ -146,7 +146,7 @@ fun AppTheme(
     // Pangea: the iPhone app's look — iOS colours and the iOS type scale in Inter (design/PANGEA-BRAND.md v2).
     val inter = interFontFamily()
     val iosType = remember(inter) { iosTypography(inter) }
-    val iosColors = if (darkTheme) DarkIosColors else LightIosColors
+    val iosColors = iosColors(dark = darkTheme, increasedContrast = isContrastIncreased())
     val baseTypography = remember(iosType) { materialTypography(iosType) }
     val typography =
         remember(eventFonts, baseTypography) { eventFonts?.let { baseTypography.withEventFonts(it) } ?: baseTypography }

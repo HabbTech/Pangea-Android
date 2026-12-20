@@ -159,6 +159,8 @@ actual val bleScanRequiresLocationServices: Boolean = false
 
 @Composable actual fun isGpsDisabled(): Boolean = false
 
+@Composable actual fun isContrastIncreased(): Boolean = false
+
 /** JVM — Bluetooth adapter state is not surfaced on Desktop. */
 @Composable actual fun isBluetoothDisabled(): Boolean = false
 

@@ -39,8 +39,17 @@ import org.meshtastic.core.resources.inter_semibold
  */
 @Immutable
 data class IosColors(
-    /** The app tint (`pangeaPrimary`). */
+    /**
+     * The app tint, for orange words, symbols and controls (the iPhone app's `AccentColor` / `pangeaPrimary`): Ember in
+     * light mode, Fossil Light in dark mode, each chosen to read at 4.5:1 or better on the surfaces it sits on.
+     */
     val tint: Color,
+    /**
+     * The orange under white words: main buttons, your own chat bubbles, badges, group and channel circles (the iPhone
+     * app's `accentFill`). Ember in both modes: white on it is 5.2:1, where on Fossil it was 3.5:1.
+     */
+    val tintFill: Color,
+    /** Words and symbols on [tintFill]. */
     val onTint: Color,
     /** Soft fill for secondary buttons (`pangeaPrimaryContainer`) and the text on it. */
     val tintContainer: Color,
@@ -85,9 +94,20 @@ data class IosColors(
     val isDark: Boolean,
 )
 
+/** Ember: the tint in light mode, and the fill under white words in both modes. */
+val PangeaEmber = Color(0xFFC2410C)
+
+/** Fossil Light: the tint in dark mode. */
+val PangeaFossilLight = Color(0xFFF26A2E)
+
+/** The tints the iPhone app uses with Increase Contrast on: darker in light mode, lighter in dark mode. */
+val PangeaEmberHighContrast = Color(0xFFA8380A)
+val PangeaFossilLightHighContrast = Color(0xFFF58A5C)
+
 val LightIosColors =
     IosColors(
-        tint = Color(0xFFF05511),
+        tint = PangeaEmber,
+        tintFill = PangeaEmber,
         onTint = Color.White,
         tintContainer = Color(0xFFFFDBCB),
         onTintContainer = Color(0xFF3B0900),
@@ -121,7 +141,8 @@ val LightIosColors =
 
 val DarkIosColors =
     IosColors(
-        tint = Color(0xFFF05511),
+        tint = PangeaFossilLight,
+        tintFill = PangeaEmber,
         onTint = Color.White,
         tintContainer = Color(0xFF7A2E04),
         onTintContainer = Color(0xFFFFDBCB),
@@ -221,6 +242,16 @@ fun IosColors.elevated(): IosColors = if (!isDark) {
         separator = Color(0xFF48484A),
         chrome = Color(0xFF2C2C2E),
     )
+}
+
+/**
+ * The iOS colours for this appearance. With [increasedContrast] only the tint changes, as in the iPhone app's
+ * `AccentColor` asset; the fill under white words stays Ember, which already reads at 5.2:1.
+ */
+fun iosColors(dark: Boolean, increasedContrast: Boolean = false): IosColors {
+    val base = if (dark) DarkIosColors else LightIosColors
+    if (!increasedContrast) return base
+    return base.copy(tint = if (dark) PangeaFossilLightHighContrast else PangeaEmberHighContrast)
 }
 
 @Suppress("CompositionLocalAllowlist")

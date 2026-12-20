@@ -253,6 +253,21 @@ actual fun rememberOpenLocationSettings(): () -> Unit {
 // an immediate denial, which would incorrectly disable any caller that disables itself on denial.
 private const val LOCAL_NETWORK_PERMISSION_API = 37
 
+/** Android's contrast level from Medium (0.5) up counts; Standard is 0 and High is 1. */
+private const val INCREASED_CONTRAST = 0.5f
+
+@Composable
+actual fun isContrastIncreased(): Boolean {
+    val context = LocalContext.current
+    // Changed in system Settings, so a fresh read when the app comes back is enough.
+    return rememberOnResumeState {
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            (context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.contrast?.let {
+                it >= INCREASED_CONTRAST
+            } == true
+    }
+}
+
 @Composable
 actual fun isGpsDisabled(): Boolean {
     val context = LocalContext.current

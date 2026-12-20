@@ -32,7 +32,8 @@ The upstream standards define M3 role mappings (Section 8). In this codebase:
 ### Brand Colors → Compose
 | Standard Name | Hex | Compose Usage |
 |---------------|-----|---------------|
-| Pangea Primary (light) | `#C4430D` | `MaterialTheme.colorScheme.primary` — darkened Fossil, AA-safe as text |
+| Pangea tint | `#C2410C` light, `#F26A2E` dark | `Ios.colors.tint` / `MaterialTheme.colorScheme.primary`: orange words, symbols and controls |
+| Pangea fill | `#C2410C` in both modes | `Ios.colors.tintFill`: anything with white words on it (see `design/PANGEA-BRAND.md`) |
 | Accent | `#67EA94` | `MaterialTheme.colorScheme.tertiary` (never as text on light bg) |
 | Green 600 | `#3FB86D` | Use for success text on light backgrounds |
 | Error | `#E05252` | `MaterialTheme.colorScheme.error` |

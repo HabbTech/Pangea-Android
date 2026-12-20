@@ -417,7 +417,7 @@ internal fun IosChatAvatar(
 @Composable
 private fun ChannelNumberAvatar(index: Int) {
     Box(
-        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tint.copy(alpha = 0.78f)),
+        Modifier.size(AvatarSize).clip(CircleShape).background(Ios.colors.tintFill),
         contentAlignment = Alignment.Center,
     ) {
         Text(index.toString(), style = Ios.type.title1, color = Color.White)

@@ -281,7 +281,7 @@ fun MessageItem(
     // yours orange on the right with white text and the delivery line under it. Expert Mode adds the mesh details.
     val ios = Ios.colors
     val plainWording = LocalPangeaPlainWording.current
-    val containerColor = if (message.fromLocal) ios.tint else ios.incomingBubble
+    val containerColor = if (message.fromLocal) ios.tintFill else ios.incomingBubble
     val contentColor = if (message.fromLocal) ios.onTint else ios.incomingBubbleText
     val metadataStyle = Ios.type.caption1
     val metadataColor = if (message.fromLocal) ios.onTint.copy(alpha = 0.8f) else ios.secondaryLabel

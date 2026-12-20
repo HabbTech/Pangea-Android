@@ -65,7 +65,7 @@ fun ChannelItem(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(46.dp).clip(CircleShape).background(c.tint), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(46.dp).clip(CircleShape).background(c.tintFill), contentAlignment = Alignment.Center) {
             Text(text = "$index", style = Ios.type.title2, color = c.onTint)
         }
         Spacer(Modifier.width(12.dp))
