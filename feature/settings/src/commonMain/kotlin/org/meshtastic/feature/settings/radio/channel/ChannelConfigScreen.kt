@@ -60,8 +60,11 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.add
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.channels
+import org.meshtastic.core.resources.learn_more
 import org.meshtastic.core.resources.pangea_add_channel
 import org.meshtastic.core.resources.pangea_channel_legend
+import org.meshtastic.core.resources.pangea_channels_tip
+import org.meshtastic.core.resources.pangea_channels_tip_title
 import org.meshtastic.core.resources.send
 import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.PreferenceDivider
@@ -72,8 +75,12 @@ import org.meshtastic.core.ui.component.rememberDragDropState
 import org.meshtastic.core.ui.ios.Ios
 import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
+import org.meshtastic.core.ui.ios.IosFloatingButtonEdge
 import org.meshtastic.core.ui.ios.IosGlassIconButton
 import org.meshtastic.core.ui.ios.IosIcons
+import org.meshtastic.core.ui.ios.IosTipCard
+import org.meshtastic.core.ui.ios.IosTipLink
+import org.meshtastic.core.ui.ios.rememberIosTip
 import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.feature.settings.radio.ResponseState
@@ -211,12 +218,39 @@ private fun ChannelConfigScreen(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             Column {
                 val locationChannel = determineLocationSharingChannel(capabilities, settingsListInput.toList())
+                // The iPhone's Manage Channels tip, shown the first three times; it stays above the list here, since
+                // the list's rows are counted for dragging.
+                val tip = rememberIosTip(CHANNELS_TIP_ID)
+                if (tip.visible) {
+                    // The top of the white card the channels are in, as on the iPhone.
+                    Box(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = CARD_TOP)
+                            .clip(RoundedCornerShape(topStart = CARD_CORNER, topEnd = CARD_CORNER))
+                            .background(Ios.colors.groupedRow)
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                    ) {
+                        IosTipCard(
+                            icon = IosIcons.LockShield,
+                            title = stringResource(Res.string.pangea_channels_tip_title),
+                            message = stringResource(Res.string.pangea_channels_tip),
+                            arrowBelow = true,
+                            link = IosTipLink(stringResource(Res.string.learn_more), CHANNELS_TIP_URL),
+                            onClose = tip.dismiss,
+                        )
+                    }
+                }
 
                 LazyColumn(
                     modifier =
                     Modifier.dragContainer(dragDropState = dragDropState, haptics = LocalHapticFeedback.current),
                     state = listState,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                    contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = if (tip.visible) 0.dp else CARD_TOP,
+                        bottom = 96.dp,
+                    ),
                 ) {
                     // One white card, as on iOS: the channels (still drag-to-reorder, Android's own), then Add Channel.
                     dragDropItemsIndexed(items = settingsListInput, dragDropState = dragDropState) {
@@ -225,7 +259,7 @@ private fun ChannelConfigScreen(
                             isDragging,
                         ->
                         val shape =
-                            if (index == 0) {
+                            if (index == 0 && !tip.visible) {
                                 RoundedCornerShape(topStart = CARD_CORNER, topEnd = CARD_CORNER)
                             } else {
                                 RectangleShape
@@ -304,7 +338,7 @@ private fun ChannelConfigScreen(
                 contentDescription = stringResource(Res.string.pangea_channel_legend),
                 onClick = { showChannelLegendDialog = true },
                 tint = Ios.colors.tint,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 22.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = IosFloatingButtonEdge, bottom = 27.dp),
             )
             AnimatedVisibility(
                 visible = maxChannels > settingsListInput.size,
@@ -391,3 +425,10 @@ private fun determineLocationSharingChannel(capabilities: Capabilities, settings
 
 /** iOS's inset-grouped card corners. */
 private val CARD_CORNER = 26.dp
+
+/** The iPhone app's Manage Channels tip: its count in settings, and where its link goes. */
+private const val CHANNELS_TIP_ID = "channels.create"
+private const val CHANNELS_TIP_URL = "https://meshtastic.org/docs/configuration/tips/"
+
+/** The gap under the large title to the white card, as on the iPhone. */
+private val CARD_TOP = 0.5.dp

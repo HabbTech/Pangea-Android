@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.meshtastic.core.ui.ios.Ios
+import org.meshtastic.core.ui.ios.brightened
 import org.meshtastic.core.ui.ios.iosPressable
 import org.meshtastic.core.ui.theme.AppTheme
 
@@ -65,7 +66,11 @@ fun ChannelItem(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(46.dp).clip(CircleShape).background(c.tintFill), contentAlignment = Alignment.Center) {
+        // iOS: the accent fill a tenth brighter (`.brightness(0.1)`).
+        Box(
+            Modifier.size(46.dp).clip(CircleShape).background(c.tintFill.brightened(CHANNEL_CIRCLE_BRIGHTEN)),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(text = "$index", style = Ios.type.title2, color = c.onTint)
         }
         Spacer(Modifier.width(12.dp))
@@ -99,3 +104,5 @@ fun ChannelItem(
 fun ChannelItemPreview() {
     AppTheme { ChannelItem(index = 0, title = "Medium Fast", enabled = true) {} }
 }
+
+private const val CHANNEL_CIRCLE_BRIGHTEN = 0.1f

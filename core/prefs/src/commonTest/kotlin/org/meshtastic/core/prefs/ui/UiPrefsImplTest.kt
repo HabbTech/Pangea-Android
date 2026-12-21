@@ -125,6 +125,21 @@ class UiPrefsImplTest {
     @Test fun `expert mode defaults to false`() = testScope.runTest { assertFalse(prefs.expertModeEnabled.value) }
 
     @Test
+    fun `tip showings are counted per tip and persist`() = testScope.runTest {
+        assertTrue(prefs.tipShowings.value.isEmpty())
+
+        prefs.setTipShowings("channels.create", 2)
+        prefs.setTipShowings("channels.share", 3)
+        advanceUntilIdle()
+        assertEquals(mapOf("channels.create" to 2, "channels.share" to 3), prefs.tipShowings.value)
+
+        val dispatchers = CoroutineDispatchers(testDispatcher, testDispatcher, testDispatcher)
+        val reloaded = UiPrefsImpl(dataStore.asUiDataStore(), dispatchers)
+        advanceUntilIdle()
+        assertEquals(2, reloaded.tipShowings.value["channels.create"])
+    }
+
+    @Test
     fun `a radio with no choice of its own takes setup's location sharing choice`() = testScope.runTest {
         assertFalse(prefs.shouldProvideNodeLocation(RADIO_A).value)
 

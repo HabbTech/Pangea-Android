@@ -108,6 +108,12 @@ class FakeUiPrefs : UiPrefs {
         messagesTipShown.value = count
     }
 
+    override val tipShowings = MutableStateFlow(emptyMap<String, Int>())
+
+    override fun setTipShowings(id: String, count: Int) {
+        tipShowings.value += id to count
+    }
+
     override val provideLocationByDefault = MutableStateFlow(false)
 
     override fun setProvideLocationByDefault(provide: Boolean) {

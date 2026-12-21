@@ -1375,6 +1375,8 @@ pangea_channel
 pangea_channel_details
 pangea_channel_legend
 pangea_channels_help_title
+pangea_channels_tip
+pangea_channels_tip_title
 pangea_chat_icon
 pangea_chat_icon_hint
 pangea_choose_photo
@@ -1783,6 +1785,8 @@ pangea_setup_name_title
 pangea_setup_profile
 pangea_setup_profile_hint
 pangea_share
+pangea_share_channels_tip
+pangea_share_channels_tip_title
 pangea_share_group
 pangea_share_group_subtitle
 pangea_share_qr_code

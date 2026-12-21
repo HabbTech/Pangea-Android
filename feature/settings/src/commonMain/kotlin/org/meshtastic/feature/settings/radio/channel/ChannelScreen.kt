@@ -71,6 +71,8 @@ import org.meshtastic.core.resources.pangea_channel
 import org.meshtastic.core.resources.pangea_encrypted
 import org.meshtastic.core.resources.pangea_include
 import org.meshtastic.core.resources.pangea_replace_channels
+import org.meshtastic.core.resources.pangea_share_channels_tip
+import org.meshtastic.core.resources.pangea_share_channels_tip_title
 import org.meshtastic.core.resources.pangea_share_qr_link
 import org.meshtastic.core.resources.qr_code
 import org.meshtastic.core.resources.reset
@@ -88,6 +90,8 @@ import org.meshtastic.core.ui.ios.IosButton
 import org.meshtastic.core.ui.ios.IosButtonStyle
 import org.meshtastic.core.ui.ios.IosIcons
 import org.meshtastic.core.ui.ios.IosSwitch
+import org.meshtastic.core.ui.ios.IosTipCard
+import org.meshtastic.core.ui.ios.rememberIosTip
 import org.meshtastic.core.ui.qr.ScannedQrCodeDialog
 import org.meshtastic.core.ui.util.rememberQrCodePainter
 import org.meshtastic.core.ui.util.rememberShareText
@@ -271,12 +275,26 @@ fun ChannelScreen(
         },
     ) { innerPadding ->
         val listState = rememberLazyListState()
+        val shareTip = rememberIosTip(SHARE_CHANNELS_TIP_ID)
         LazyColumn(
             state = listState,
             modifier = Modifier.padding(innerPadding),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // The iPhone's Share Channels tip, shown the first three times.
+            if (shareTip.visible) {
+                item(key = "share-channels-tip") {
+                    IosTipCard(
+                        icon = IosIcons.QrCode,
+                        title = stringResource(Res.string.pangea_share_channels_tip_title),
+                        message = stringResource(Res.string.pangea_share_channels_tip),
+                        arrowBelow = true,
+                        onClose = shareTip.dismiss,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
+            }
             item { ChannelTableHeader() }
             channelSet.settings.forEachIndexed { index, channel ->
                 item {
@@ -440,3 +458,6 @@ private fun ChannelShareDialog(uriString: String, onDismiss: () -> Unit) {
         shareSubject = stringResource(Res.string.share_channels_subject),
     )
 }
+
+/** The iPhone app's Share Channels tip, by its count in settings. */
+private const val SHARE_CHANNELS_TIP_ID = "channels.share"

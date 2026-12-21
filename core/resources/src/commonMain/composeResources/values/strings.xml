@@ -1411,6 +1411,8 @@
     <string name="pangea_channel_details">Channel Details</string>
     <string name="pangea_channel_legend">What the channel icons mean</string>
     <string name="pangea_channels_help_title">Channels Help</string>
+    <string name="pangea_channels_tip">The primary channel handles broadcast traffic. The location icon marks which channel sends your position; cloud icons show MQTT uplink and downlink. Add secondary channels for separate messaging groups.</string>
+    <string name="pangea_channels_tip_title">Manage Channels</string>
     <string name="pangea_chat_icon">Chat Icon</string>
     <string name="pangea_chat_icon_hint">Only you see this icon.</string>
     <string name="pangea_choose_photo">Choose Photo</string>
@@ -1819,6 +1821,8 @@
     <string name="pangea_setup_profile">Set Up Your Profile</string>
     <string name="pangea_setup_profile_hint">Add your name and photo so friends know it's you.</string>
     <string name="pangea_share">Share</string>
+    <string name="pangea_share_channels_tip">A QR code contains the LoRa config and channels needed for radios to communicate. Use Replace Channels to overwrite or Add Channels to append to existing channels.</string>
+    <string name="pangea_share_channels_tip_title">Share Channels</string>
     <string name="pangea_share_group">Share Group</string>
     <string name="pangea_share_group_subtitle">Anyone who scans this can read and send messages in this group.</string>
     <string name="pangea_share_qr_code">Share QR Code</string>

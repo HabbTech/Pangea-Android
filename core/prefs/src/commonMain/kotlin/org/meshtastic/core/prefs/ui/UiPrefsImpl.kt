@@ -78,6 +78,23 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { it[KEY_MESSAGES_TIP_SHOWN] = count } }
     }
 
+    override val tipShowings: StateFlow<Map<String, Int>> =
+        dataStore.data
+            .map { prefs ->
+                prefs
+                    .asMap()
+                    .mapNotNull { (key, value) ->
+                        val id = key.name.removePrefix(TIP_KEY_PREFIX)
+                        if (id != key.name && value is Int) id to value else null
+                    }
+                    .toMap()
+            }
+            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    override fun setTipShowings(id: String, count: Int) {
+        scope.launch { dataStore.edit { it[intPreferencesKey(TIP_KEY_PREFIX + id)] = count } }
+    }
+
     override val provideLocationByDefault: StateFlow<Boolean> =
         dataStore.data.map { it[KEY_PROVIDE_LOCATION_DEFAULT] ?: false }.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -368,6 +385,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_EVERYONE_NEARBY_NOTIFICATIONS = booleanPreferencesKey("pangea-everyone-nearby-notifications")
         val KEY_MESSAGES_TIP_SHOWN = intPreferencesKey("pangea-messages-tip-shown")
         val KEY_PROVIDE_LOCATION_DEFAULT = booleanPreferencesKey("pangea-provide-location-default")
+        const val TIP_KEY_PREFIX = "pangea-tip-shown-"
         val KEY_POWER_MODE = stringPreferencesKey("power_mode")
         val KEY_THEME = intPreferencesKey("theme")
         private val KEY_UNITS_OVERRIDE = intPreferencesKey("units_override")

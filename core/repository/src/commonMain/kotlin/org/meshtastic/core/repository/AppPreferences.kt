@@ -113,6 +113,14 @@ interface UiPrefs {
     fun setMessagesTipShown(count: Int)
 
     /**
+     * Pangea: how many times each of the iPhone app's other counted tips has been shown, by tip id (Manage Channels,
+     * Share Channels). A tip stops showing once its count reaches the limit; closing it sets the count there.
+     */
+    val tipShowings: StateFlow<Map<String, Int>>
+
+    fun setTipShowings(id: String, count: Int)
+
+    /**
      * Pangea: "Enable Location Sharing" on setup's Phone Location page, as on the iPhone app. Setup comes before a
      * radio is paired, so this is the starting value of [shouldProvideNodeLocation] for every radio that has no choice
      * of its own yet.
