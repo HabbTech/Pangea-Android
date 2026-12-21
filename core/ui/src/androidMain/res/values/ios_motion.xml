@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- How an alert's window arrives and leaves: a fade, in place of Android's scale-up. -->
+    <style name="IosAlertWindow">
+        <item name="android:windowEnterAnimation">@anim/ios_alert_in</item>
+        <item name="android:windowExitAnimation">@anim/ios_alert_out</item>
+    </style>
+</resources>
